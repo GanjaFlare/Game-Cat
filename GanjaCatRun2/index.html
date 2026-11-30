@@ -799,6 +799,7 @@
     window.addEventListener("keydown", function(e) {   // キーボードのSPACE / ENTERでも始まる。READYの間は、ほかのキーを無効にする
       if (!readyPending) return;
       e.stopImmediatePropagation();
+      if (e.repeat) { e.preventDefault(); return; }   // 押しっぱなしでは始まらない
       if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); startFromReady(); }
     }, true);
 
@@ -1622,11 +1623,12 @@
     }
     
     // 🚀 先行入力および跳躍処理を適用した triggerJump
+    let gameOverAt = 0;   // ゲームオーバーになった時刻（直後の連打・押しっぱなしでリプレイしないため）
     function triggerJump() { 
       if (confirmTitle) return;
       if (!isPlaying || isPaused || isReviving) return; 
       if (gameOver) { 
-        if (isSaving) return;
+        if (isSaving || Date.now() - gameOverAt < 700) return;   // 保存中、またはゲームオーバーの直後（0.7秒）は、リプレイしない
         const statusMsg = document.getElementById("statusMessage");
         if (statusMsg) statusMsg.innerText = ""; 
         startGame(); 
@@ -2341,7 +2343,7 @@
       hellLives = 0; bossRobotDie(); return true;
     }
     function bossTestClear() {
-      gameOver = true; isSaving = false;
+      gameOver = true; gameOverAt = Date.now(); isSaving = false;
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, 240, 160);
       ctx.textAlign = 'center'; ctx.fillStyle = '#ffd700'; ctx.font = "bold 18px 'Courier New'"; ctx.fillText('TEST CLEAR!', 120, 70);
       ctx.fillStyle = '#fff'; ctx.font = "bold 10px 'Courier New'"; ctx.fillText('A / SPACE : REPLAY', 120, 95); ctx.textAlign = 'left';
@@ -2485,7 +2487,7 @@
         }
       } else if (b.phase === 9) {     // ✖ ロボ爆散 → ゲームオーバー
         if (b.t >= 90) {
-          b.active = false; gameOver = true; lastFrameTimestamp = null; isSaving = true;
+          b.active = false; gameOver = true; gameOverAt = Date.now(); lastFrameTimestamp = null; isSaving = true;
           score = CLEAR_SCORE - 1; // ボスに負けた記録を「クリア済み」と誤判定させないため、1点引いて保存
           showGameOverUI(false);
           return;
@@ -2819,7 +2821,7 @@
 
     function endGame(isClear) {
       nitroFrames = 0; stopNitroSound();
-      gameOver = true;
+      gameOver = true; gameOverAt = Date.now();
       lastFrameTimestamp = null;
       isSaving = true;
 
@@ -3033,6 +3035,8 @@
     
     window.addEventListener("keydown", function(e) { 
       if (e.target && e.target.id === 'xInput') return;   // X ID入力中は、ゲームのキー操作を無効にする
+      // 🔒 押しっぱなしのキー（自動リピート）では、何も起きない。ジャンプ・リプレイ・ポーズは、1回ずつ押し直さないと動かない
+      if (e.repeat && ["Space", "ArrowUp", "Enter", "KeyA", "KeyZ", "KeyB", "KeyX", "KeyM", "Backspace"].indexOf(e.code) >= 0) { e.preventDefault(); return; }
       if (isReviving) { 
         if (e.code === "Space" || e.code === "Enter") e.preventDefault();
         return;
