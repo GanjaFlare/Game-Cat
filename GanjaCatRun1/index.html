@@ -2254,6 +2254,11 @@
     window.addEventListener("resize", resizeGame);
     
     window.addEventListener("keydown", function(e) { 
+      // 🚫 キーの押しっぱなし（自動リピート）は無視する：連続ジャンプ・ゲームオーバー後の自動リプレイ対策
+      if (e.repeat) {
+        if (e.code === "Space" || e.code === "Enter" || e.code === "ArrowUp") e.preventDefault();
+        return;
+      }
       if (isReviving) { 
         if (e.code === "Space" || e.code === "Enter") e.preventDefault();
         return;
