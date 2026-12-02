@@ -1,1 +1,1782 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>COIN CRASH</title>
+  <!-- 📱 iPhoneの「ホーム画面に追加」で使われる名前(titleより優先される) -->
+  <meta name="apple-mobile-web-app-title" content="CoinCrash">
+  <!-- 📱 iPhoneの「ホーム画面に追加」で使われるアイコン -->
+  <link rel="apple-touch-icon" href="../icon.png">
+  <!-- 🌐 ブラウザのタブに表示されるアイコン -->
+  <link rel="icon" type="image/png" href="../icon.png">
+  <!-- 📱 Brave・Android Chrome等が参照するWebアプリマニフェスト -->
+  <link rel="manifest" href="../manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#0f172a">
+  <style>
+    body { 
+      margin: 0; 
+      padding: 0; 
+      background-color: #0f172a;
+      
+      font-family: 'Courier New', Courier, monospace; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      height: 100vh; 
+      height: 100dvh; 
+      user-select: none; 
+      -webkit-user-select: none; 
+      overflow: hidden;
+    }
+    
+    .game-container { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+    .game-wrapper { width: 340px; height: 680px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(1); transform-origin: center center; flex-shrink: 0; }
+    
+    .gameboy-body { width: 100%; height: 100%; background: #cfcfc4; border-radius: 10px 10px 40px 10px; box-shadow: inset -5px -5px 0px #999, inset 5px 5px 0px #fff, 0 20px 40px rgba(0,0,0,0.8); display: flex; flex-direction: column; align-items: center; padding: 25px 15px; box-sizing: border-box; position: relative; }
+    
+    .gb-screen-border { width: 92%; height: 230px; background: #777773; border-radius: 5px 5px 25px 5px; border: 3px solid #555; display: flex; justify-content: center; align-items: center; position: relative; margin-top: 10px; }
+    #gameCanvas { background: #8b956d; border: 4px solid #555; image-rendering: pixelated; }
+    
+    .gb-title { width: 92%; text-align: left; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 21px; font-weight: bold; color: #232323; margin-top: 10px; margin-bottom: 5px; padding-left: 6px; box-sizing: border-box; letter-spacing: -0.3px; }
 
+    .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.98); z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fff; text-align: center; border-radius: 10px 10px 40px 10px;}
+    
+    .input-wrapper { position: relative; width: 80%; margin-bottom: 8px; display: flex; align-items: center; }
+    .input-at { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #34d399; font-size: 16px; font-weight: bold; pointer-events: none; z-index: 10; }
+    input[type="text"] {
+      width: 100%; padding: 12px 35px; border-radius: 8px; border: 2px solid #10b981;
+      background: #0f172a; color: #fff; font-size: 16px; text-align: left; box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.25);
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    input[type="text"]:focus { outline: none; border-color: #34d399; box-shadow: 0 0 22px rgba(52, 211, 153, 0.45); }
+    .clear-btn { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #ef4444; font-size: 20px; font-weight: bold; cursor: pointer; z-index: 10; }
+
+    .remember-wrapper { width: 80%; text-align: left; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; letter-spacing: 0.2px; color: #d1fae5; }
+    .remember-wrapper label { cursor: pointer; }
+    .remember-wrapper input[type="checkbox"] { accent-color: #34d399; }
+
+    .mode-buttons { display: flex; gap: 10px; width: 80%; flex-direction: column; }
+    .start-btn {
+      border: 2px solid transparent; padding: 14px 20px; font-size: 14px; cursor: pointer;
+      border-radius: 10px; width: 100%; touch-action: manipulation;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: 0.4px;
+      background-color: #0f172a;
+      color: #ffffff;
+      transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+    }
+    .start-btn:active { transform: translateY(2px) scale(0.99); filter: brightness(1.15); }
+
+    .normal-btn {
+      border-color: #3b82f6;
+      background: linear-gradient(135deg, rgba(59,130,246,0.22) 0%, #0f172a 70%);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.35), inset 0 0 16px rgba(59, 130, 246, 0.08);
+      text-shadow: 0 0 10px rgba(96, 165, 250, 0.8);
+    }
+    .boost-btn {
+      border-color: #ef4444;
+      background: linear-gradient(135deg, rgba(239,68,68,0.22) 0%, #0f172a 70%);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.35), inset 0 0 16px rgba(239, 68, 68, 0.08);
+      text-shadow: 0 0 10px rgba(248, 113, 113, 0.8);
+    }
+    .hell-btn {
+      border-color: #b91c1c;
+      background: linear-gradient(135deg, rgba(185,28,28,0.28) 0%, #0f172a 70%);
+      box-shadow: 0 0 18px rgba(185, 28, 28, 0.45), inset 0 0 16px rgba(185, 28, 28, 0.12);
+      text-shadow: 0 0 10px rgba(248, 113, 113, 0.8);
+    }
+
+    .start-btn.pressed { animation: startPress 0.38s ease-out both; box-shadow: 0 0 30px rgba(96, 165, 250, 0.95), inset 0 0 20px rgba(255, 255, 255, 0.35); }
+    @keyframes startPress {
+      0% { transform: none; filter: brightness(1); }
+      20% { transform: translateY(5px) scale(0.94, 0.9); filter: brightness(1.5); }
+      55% { transform: translateY(-4px) scale(1.06, 1.08); filter: brightness(1.7); }
+      100% { transform: translateY(0) scale(1.02); filter: brightness(1.3); }
+    }
+    /* 🛒 アイテム選択（STARTの下） */
+    .item-area { width: 100%; }
+    .item-head { display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1.5px; color: #94a3b8; margin-bottom: 6px; text-align: left; }
+    .item-once { font-size: 9px; letter-spacing: 0.3px; color: #fbbf24; font-weight: 700; text-align: right; }
+    .item-note.err { color: #fca5a5; }
+    .wallet-top { position: absolute; top: 14px; right: 14px; z-index: 20; }
+    .wallet-top-btn { display: flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #6ee7b7, #34d399); color: #052e16; border: 2px solid #052e16; border-radius: 10px; padding: 8px 16px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.5px; cursor: pointer; touch-action: manipulation; box-shadow: 0 3px 0 #065f46, 0 0 14px rgba(52, 211, 153, 0.45); }
+    .wallet-top-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #065f46; }
+    .wallet-top-btn.on { background: #0f172a; color: #e2e8f0; border-color: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.35); }
+    .wallet-top-btn.on::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #34d399; }
+    .wallet-top { width: 156px; }
+    .wallet-top .wallet-top-btn { width: 100%; height: 40px; box-sizing: border-box; justify-content: center; font-size: 13px; padding: 8px 10px; }
+    .x-box { position: absolute; top: 14px; left: 14px; right: 178px; z-index: 20; }   /* 左上：右上のCONNECTと同じ高さの横並び */
+    .x-at { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 15px; pointer-events: none; }
+    #xInput { width: 100%; height: 40px; box-sizing: border-box; padding: 0 30px 0 38px; border: 2px solid #475569; border-radius: 12px; background: #0f172a; color: #ffffff; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 16px; text-align: left; box-shadow: none; }
+    #xInput::placeholder { color: #64748b; font-weight: 700; }
+    #xInput:focus { outline: none; border-color: #e2e8f0; box-shadow: 0 0 12px rgba(226, 232, 240, 0.35); }
+    #xInput.on { border-color: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.35); }
+    .x-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #ef4444; font-size: 20px; font-weight: 800; line-height: 1; cursor: pointer; display: none; }
+    .wallet-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 200; background: rgba(2, 6, 23, 0.82); display: flex; justify-content: center; align-items: center; border-radius: 10px 10px 40px 10px; }
+    .wallet-box { width: 78%; box-sizing: border-box; background: #0f172a; border: 2px solid #34d399; border-radius: 12px; padding: 16px; text-align: center; box-shadow: 0 0 24px rgba(52, 211, 153, 0.35); }
+    .wallet-box-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 1px; color: #6ee7b7; margin-bottom: 4px; }
+    .wallet-item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px 12px; background: #1e293b; color: #ffffff; border: 1px solid #475569; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer; text-align: left; touch-action: manipulation; }
+    a.wallet-item { text-decoration: none; }
+    .wallet-item img { width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0; }
+    .wallet-hint { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; line-height: 1.5; color: #94a3b8; margin-top: 8px; }
+    .wallet-addr { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 13px; color: #e2e8f0; margin: 8px 0; word-break: break-all; }
+    .wallet-close { margin-top: 12px; background: transparent; color: #94a3b8; border: 1px solid #475569; padding: 6px 16px; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 12px; cursor: pointer; touch-action: manipulation; }
+    .item-row { display: flex; gap: 6px; }
+    .item-card { flex: 1; position: relative; box-sizing: border-box; border: 1px solid rgba(148, 163, 184, 0.35); padding: 8px 4px 6px; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: border-color 0.15s, box-shadow 0.15s; }
+    .item-card.sel { border-color: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.45), inset 0 0 8px rgba(52, 211, 153, 0.12); }
+    .item-card.sel::after { content: '\2713'; position: absolute; top: 3px; right: 6px; color: #6ee7b7; font-size: 12px; font-weight: 800; }
+    .item-name { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 10px; white-space: nowrap; color: #e2e8f0; }
+    .item-img { width: 56px; height: 56px; image-rendering: pixelated; display: block; margin: 4px auto; }
+    .item-desc { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9.5px; line-height: 1.3; color: #cbd5e1; min-height: 40px; }
+    .item-price { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; color: #6ee7b7; margin-top: 2px; }
+    #setupOverlay { overflow-y: auto; justify-content: safe center; }
+    .lb-panel { width: 100%; }
+    .lb-title { text-align: center; color: #6ee7b7; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; margin-bottom: 6px; text-shadow: 0 0 10px rgba(52, 211, 153, 0.35); }
+    .lb-rows { border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 8px; padding: 6px 10px; min-height: 90px; box-sizing: border-box; text-align: left; }
+    .lb-row { display: flex; justify-content: space-between; gap: 8px; font-family: 'Courier New', monospace; font-weight: 700; font-size: 11px; line-height: 15px; color: #fff; }
+    .lb-row .v { color: #ffd700; white-space: nowrap; }
+    .lb-empty { text-align: center; color: #94a3b8; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; padding-top: 30px; }
+    .item-note { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9px; color: #94a3b8; margin-top: 6px; text-align: center; }
+    .dpad { position: absolute; left: 35px; bottom: 180px; width: 80px; height: 80px; cursor: pointer; z-index: 5; }
+    .dpad-axis { position: absolute; background: #2b2b2b; border-radius: 3px; box-shadow: 0 4px 0 #111; }
+    .dpad-h { top: 27px; left: 0; width: 80px; height: 26px; }
+    .dpad-v { top: 0; left: 27px; width: 26px; height: 80px; }
+    
+    /* 🎯 押し損ね防止用：A/Bボタン周辺の親タップエリア */
+    .gb-buttons-area { 
+      position: absolute; 
+      right: 15px; 
+      bottom: 155px; 
+      width: 140px; 
+      height: 120px; 
+      z-index: 5; 
+      cursor: pointer;
+    }
+    .gb-buttons { position: absolute; right: 20px; bottom: 40px; display: flex; gap: 15px; transform: rotate(-25deg); pointer-events: none; }
+    .gb-btn { width: 44px; height: 44px; background: #a32249; border-radius: 50%; box-shadow: 0 4px 0 #5c1126, inset -2px -2px 3px rgba(0,0,0,0.3); display: flex; justify-content: center; align-items: center; color: rgba(255,255,255,0.7); font-size: 14px; font-weight: bold; pointer-events: auto; }
+    .gb-btn:active, .gb-btn.active { transform: translateY(4px); box-shadow: 0 0px 0 #5c1126; }
+
+    .gb-menu { position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%); display: flex; gap: 25px; z-index: 5; }
+    .gb-menu-btn { width: 45px; height: 10px; background: #7b7b77; border-radius: 5px; box-shadow: 0 2px 0 #444; position: relative; cursor: pointer; }
+    .gb-menu-label { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font-size: 9px; color: #555; font-weight: bold; font-family: 'Courier New', monospace; }
+
+    .gb-speaker { position: absolute; right: 30px; bottom: 45px; width: 50px; height: 45px; display: flex; gap: 6px; transform: rotate(-28deg); }
+    .gb-speaker-line { width: 4px; height: 100%; background: #9a9a91; border-radius: 2px; box-shadow: inset 1px 1px 0px rgba(0,0,0,0.2); }
+
+    .music-btn {
+      position: absolute;
+      bottom: 25px;
+      left: 25px;
+      background: #0f172a;
+      color: #64748b;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      z-index: 300;
+      box-shadow: none;
+      outline: none;
+      transition: color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+    }
+    .music-btn.is-on {
+      color: #6ee7b7;
+      border-color: #34d399;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.4), inset 0 0 10px rgba(52, 211, 153, 0.1);
+    }
+    .music-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    #statusMessage { position: absolute; color: #333; font-size: 11px; bottom: 20px; font-weight: bold; width: 80%; text-align: center; z-index: 200; pointer-events: none;}
+
+    /* 🌿 タイトル文字：白→エメラルドグリーンのグラデーション + ネオン風の光彩 */
+    .title-glow {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      margin: 0;
+      background: linear-gradient(135deg, #ffffff 0%, #34d399 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
+    }
+      /* 🔍 ZOOM：canvasの中身(240×160)はそのまま、見た目だけを大きくする（共通仕様は崩さない） */
+    #gameCanvas { touch-action: none; transform-origin: 50% 50%; position: relative; }
+    #gameCanvas.zoom { transform: scale(1.36); z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,0.7); }
+  </style>
+</head>
+<body>
+<div class="game-container">
+    <div id="gameWrapper" class="game-wrapper">
+      <div class="gameboy-body">
+        
+        <button id="btnMusicToggle" class="music-btn is-on">🎵 ON</button>
+
+        <div class="gb-screen-border">
+          <canvas id="gameCanvas" width="240" height="160"></canvas>
+        </div>
+        
+        <div class="gb-title">Coin Crash</div>
+
+        <div id="statusMessage"></div>
+        
+        <div id="dpadControl" class="dpad">
+          <div class="dpad-axis dpad-h"></div>
+          <div class="dpad-axis dpad-v"></div>
+        </div>
+        
+        <!-- 🎯 タップ判定エリアを拡張したボタンエリア構造 -->
+        <div id="btnArea" class="gb-buttons-area">
+          <div class="gb-buttons">
+            <div id="btnB" class="gb-btn">B</div>
+            <div id="btnA" class="gb-btn">A</div>
+          </div>
+        </div>
+        
+        <div class="gb-menu">
+          <div id="btnSelect" class="gb-menu-btn"><span class="gb-menu-label">SELECT</span></div>
+          <div id="btnStart" class="gb-menu-btn"><span class="gb-menu-label">START</span></div>
+        </div>
+        
+        <div class="gb-speaker">
+          <div class="gb-speaker-line"></div>
+          <div class="gb-speaker-line"></div>
+          <div class="gb-speaker-line"></div>
+          <div class="gb-speaker-line"></div>
+        </div>
+
+        <div id="setupOverlay" class="overlay">
+          <div class="wallet-top"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
+          <div class="x-box">
+            <span class="x-at">@</span>
+            <input type="text" id="xInput" maxlength="15" placeholder="X ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+            <span id="xClear" class="x-clear" title="Clear ID">×</span>
+          </div>
+          <div id="walletModal" class="wallet-modal" style="display: none;">
+            <div class="wallet-box">
+              <div id="walletTitle" class="wallet-box-title">CONNECT WALLET</div>
+              <div id="walletList"></div>
+              <button id="walletClose" class="wallet-close" type="button">CLOSE</button>
+            </div>
+          </div>
+          <div id="switchModal" class="wallet-modal" style="display: none;">
+            <div class="wallet-box">
+              <div id="switchMsg" class="wallet-hint" style="font-size: 13px; color: #e2e8f0; margin: 0 0 8px; line-height: 1.6; white-space: pre-line;"></div>
+              <button id="switchYes" class="wallet-item" type="button" style="justify-content: center;">YES</button>
+              <button id="switchNo" class="wallet-close" type="button">NO</button>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
+            <h1 class="title-glow" style="font-size: 26px; margin-bottom: 5px;">COIN CRASH</h1>
+          </div>
+          <canvas id="titleWalkCanvas" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <div class="mode-buttons">
+            <div class="item-area">
+              <div class="item-head"><span>ITEMS</span><span class="item-once">One-time use: gone after 1 play</span></div>
+              <div class="item-row">
+                <div id="itemRandomCard" class="item-card" role="button" aria-pressed="false">
+                  <div class="item-name">Random Item</div>
+                  <canvas id="imgRandom" class="item-img" width="32" height="32"></canvas>
+                  <div class="item-desc">Start with a random booster</div>
+                  <div class="item-price">500 GANJA</div>
+                </div>
+                <div id="itemTimeCard" class="item-card" role="button" aria-pressed="false">
+                  <div class="item-name">Time Boost</div>
+                  <canvas id="imgTime" class="item-img" width="32" height="32"></canvas>
+                  <div class="item-desc">Time limit x1.5</div>
+                  <div class="item-price">1000 GANJA</div>
+                </div>
+                <div id="itemDrinkCard" class="item-card" role="button" aria-pressed="false">
+                  <div class="item-name">Booster Drink</div>
+                  <canvas id="imgDrink" class="item-img" width="32" height="32"></canvas>
+                  <div class="item-desc">Boosters charge x1.5 faster</div>
+                  <div class="item-price">1500 GANJA</div>
+                </div>
+              </div>
+              <div id="walletMsg" class="item-note"></div>
+            </div>
+            <button id="btnNormal" class="start-btn normal-btn">FREE PLAY</button>
+            <div class="lb-panel">
+              <div class="lb-title">HIGH SCORES</div>
+              <div id="lbRows" class="lb-rows"></div>
+            </div>
+            <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('error', function(e) {
+      const msgDiv = document.getElementById('statusMessage');
+      if (msgDiv) {
+        msgDiv.innerText = 'Error: ' + e.message;
+        msgDiv.style.color = '#ff4444';
+      }
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      const msgDiv = document.getElementById('statusMessage');
+      if (msgDiv) {
+        msgDiv.innerText = 'Promise Err: ' + e.reason;
+        msgDiv.style.color = '#ff4444';
+      }
+    });
+
+    const canvas = document.getElementById("gameCanvas"); 
+    const ctx = canvas.getContext("2d");
+    let audioCtx = null;
+    let sessionToken = "";
+    let isClaiming = false;
+
+    // 🌐 ブラウザ → Cloudflare Worker(中継) → GAS、という経路で通信する
+    // (以前はJSONP方式でGASへ直接<script>タグ経由で呼んでいたが、
+    //  クロスオリジンの二段階リダイレクト(exec→echo)がモバイル回線等で不安定になる
+    //  問題が確認されたため、サーバー間fetch()で中継するこちらの方式に戻した)
+    const WORKER_API_URL = "https://coincrash-proxy.ganjaflare.workers.dev";
+
+    // GASへ action 付きのリクエストを送り、JSON形式で結果を受け取る共通関数
+    function callGasApi(action, payload) {
+      var body = Object.assign({ action: action }, payload || {});
+
+      var controller = new AbortController();
+      // 🕐 20秒で諦めるタイムアウト(モバイル回線での遅延に余裕を持たせる)
+      var timeoutId = setTimeout(function() { controller.abort(); }, 20000);
+
+      return fetch(WORKER_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      }).then(function(response) {
+        clearTimeout(timeoutId);
+        if (!response.ok) {
+          throw new Error("通信に失敗しました (HTTP " + response.status + ")");
+        }
+        return response.json();
+      }).catch(function(error) {
+        clearTimeout(timeoutId);
+        if (error && error.name === "AbortError") {
+          throw new Error("通信がタイムアウトしました");
+        }
+        throw error;
+      });
+    }
+
+    function playerIdentity() { const m = playMode(); return m === "wallet" ? walletAddress.toLowerCase() : (m === "x" ? "@" + xId() : "Guest"); }   // ウォレット＝小文字アドレス／Xアカ＝@付き／ゲスト＝ランキングに載らない
+    let isPlaying = false, gameOver = false, score = 0, isSaving = false;
+    let gameMode = 'NORMAL';
+    let isPaused = false, confirmTitle = false, pauseFrame = null;
+    let isMusicOn = true;
+    let isReviving = false, showLeaderboard = false, gameOverAt = 0, newBestFlag = false;
+    let itemRandom = false, itemTime = false, itemDrink = false;   // 🛒 アイテム：ランダムアイテム／時間ブースト／ブースタードリンク
+
+    // 🎵 BGM: Web Audio APIで隙間なくループ再生（スマホ対応・ページを離れるときに確実に止める）
+    const BGM_URL = "../iwashiro_saezuri.mp3";
+    let bgmBuffer = null, bgmSource = null, bgmGain = null, bgmLoading = false;
+    let leaving = false, unlockArmed = false;
+    let bgmWanted = false;   // タイトル画面では false。STARTを押すと true、タイトルに戻ると false
+    let startPressed = false;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (C) {
+          audioCtx = new C();
+          // 途中で音が止められたら（電話・他アプリなど）、次の操作で再開できるよう待ち受けを作り直す
+          audioCtx.onstatechange = function() {
+            if (audioCtx && audioCtx.state !== 'running' && !leaving && isMusicOn && bgmWanted && !document.hidden) armBgmUnlock();
+          };
+        }
+      }
+      return audioCtx;
+    }
+    // iPhone対策：指を離した瞬間の操作の中で、1サンプルの無音を鳴らして音の許可を取る
+    function unlockAudio() {
+      const c = ensureAudioCtx();
+      if (!c) return;
+      if (c.state !== 'running') {
+        try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
+        c.resume().catch(function(){});
+      }
+    }
+    function startBgm() {
+      if (!isMusicOn || leaving || !bgmWanted) return;
+      const c = ensureAudioCtx();
+      if (!c) return;
+      if (c.state !== 'running') c.resume().catch(function(){});
+      if (bgmSource) return;
+      if (!bgmBuffer) { preloadBgm(); return; }
+      bgmSource = c.createBufferSource();
+      bgmSource.buffer = bgmBuffer;
+      bgmSource.loop = true;
+      bgmGain = c.createGain();
+      bgmGain.gain.value = 0.2;
+      bgmSource.connect(bgmGain); bgmGain.connect(c.destination);
+      bgmSource.start(0);
+    }
+    function stopBgm() {
+      if (bgmSource) {
+        try { bgmSource.stop(); } catch(e) {}
+        try { bgmSource.disconnect(); } catch(e) {}
+        bgmSource = null;
+      }
+    }
+    // ページを離れるとき：BGMを止めて、音の装置ごと閉じる（スマホの一時保存で鳴りっぱなしになるのを防ぐ）
+    function stopBgmAndClose() {
+      leaving = true;
+      stopBgm();
+      bgmLoading = false;
+      const c = audioCtx; audioCtx = null;
+      if (c) { try { c.onstatechange = null; const pr = c.close(); if (pr && pr.catch) pr.catch(function(){}); } catch (e) {} }
+    }
+    function tryPlayBGM() { startBgm(); }
+    // 音楽ファイルを先に読み込んでおく（鳴らさない）。STARTを押した瞬間にすぐ鳴らせる
+    function preloadBgm() {
+      if (bgmBuffer || bgmLoading || leaving) return;
+      const c = ensureAudioCtx();
+      if (!c) return;
+      bgmLoading = true;
+      fetch(BGM_URL).then(function(r){ return r.arrayBuffer(); })
+        .then(function(ab){ return new Promise(function(res, rej){ c.decodeAudioData(ab, res, rej); }); })
+        .then(function(buf){ bgmBuffer = buf; bgmLoading = false; startBgm(); })
+        .catch(function(){ bgmLoading = false; });
+    }
+    // BGMのオン／オフ：STARTでオン、タイトル画面に戻るとオフ
+    function bgmOn() { bgmWanted = true; startBgm(); if (!bgmSource || !audioCtx || audioCtx.state !== 'running') armBgmUnlock(); }
+    function bgmOff() { bgmWanted = false; stopBgm(); }
+    // 🕹️ 「ぴょいん！」：跳ね上がって、もう一度弾む効果音
+    function playBoing() {
+      const c = ensureAudioCtx();
+      if (!c) return;
+      if (c.state !== 'running') c.resume().catch(function(){});
+      const t = c.currentTime, o = c.createOscillator(), gn = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(260, t);
+      o.frequency.exponentialRampToValueAtTime(1100, t + 0.09);
+      o.frequency.exponentialRampToValueAtTime(700, t + 0.16);
+      o.frequency.exponentialRampToValueAtTime(980, t + 0.26);
+      o.frequency.exponentialRampToValueAtTime(520, t + 0.42);
+      lfo.frequency.value = 28; lg.gain.value = 40; lfo.connect(lg); lg.connect(o.frequency);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.22, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      o.connect(gn); gn.connect(c.destination);
+      o.start(t); o.stop(t + 0.47); lfo.start(t); lfo.stop(t + 0.47);
+    }
+    // スマホは「指を離した瞬間」の操作でしか音を許可しないため、BGMが実際に鳴るまで、毎回の操作で再開を試みる
+    function armBgmUnlock() {
+      if (unlockArmed || leaving) return;
+      unlockArmed = true;
+      const evs = ['touchend', 'pointerup', 'click', 'keydown'];
+      const h = function() {
+        if (leaving) return;
+        unlockAudio();
+        startBgm();
+        const c = audioCtx;
+        if (c && c.state === 'running' && (bgmSource || !isMusicOn || !bgmWanted)) {
+          evs.forEach(function(ev){ window.removeEventListener(ev, h, true); });
+          unlockArmed = false;
+        }
+      };
+      evs.forEach(function(ev){ window.addEventListener(ev, h, true); });
+    }
+    window.addEventListener('pagehide', function() { stopBgmAndClose(); });
+    window.addEventListener('pageshow', function(e) {
+      if (e.persisted) { leaving = false; unlockArmed = false; if (bgmWanted) { armBgmUnlock(); startBgm(); } }
+    });
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden) {
+        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(function(){});
+      } else if (!leaving) {
+        if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(function(){});
+        if (bgmWanted) armBgmUnlock();
+      }
+    });
+    let lbData = null;
+    function lbName(t) { return String(t).replace(/0x[0-9a-fA-F]{40}/g, function(a) { return a.slice(0, 6) + "\u2026" + a.slice(-4); }); }
+    function renderTitleBoard() {
+      const box = document.getElementById("lbRows"); if (!box) return;
+      box.textContent = "";
+      const d = lbData;
+      if (!d || !d.length) { const e = document.createElement("div"); e.className = "lb-empty"; e.textContent = d ? "No data yet" : "Loading..."; box.appendChild(e); return; }
+      d.slice(0, 5).forEach(function(r) {   // ベスト5まで
+        const row = document.createElement("div"); row.className = "lb-row";
+        const l = document.createElement("span"); l.textContent = lbName(r[0]);
+        const v = document.createElement("span"); v.className = "v"; v.textContent = r[1] + (r[2] ? " (" + r[2] + ")" : "");
+        row.appendChild(l); row.appendChild(v); box.appendChild(row);
+      });
+    }
+    function loadTitleBoard() {
+      lbData = null; renderTitleBoard();
+      callGasApi("getWinnerData").then(function(res) { lbData = (res && res.data) || []; renderTitleBoard(); }).catch(function() { lbData = []; renderTitleBoard(); });
+    }
+    // 🐈 タイトル(モード選択)画面用：キャラクターが左右にてくてく歩くアニメーション
+    // (本編のゲームロジック・ctx とは完全に独立した、専用の小さいcanvasで動かす)
+    (function() {
+      const walkCanvas = document.getElementById('titleWalkCanvas');
+      if (!walkCanvas) return;
+
+      const walkCtx = walkCanvas.getContext('2d');
+
+      const CAT_W = 24, MARGIN = 10, SPEED = 0.6;
+      let catX = (200 - CAT_W) / 2;
+      let direction = 1; // 1:右へ, -1:左へ
+      let walkFrame = 0;
+      let rafId = null;
+
+      function drawTitleCat(x, y, frame, facingRight) {
+        walkCtx.save();
+        if (!facingRight) {
+          // 左向きのときは水平反転して描く(通常は右向きの絵として描いているため)
+          walkCtx.translate(x * 2 + CAT_W, 0);
+          walkCtx.scale(-1, 1);
+        }
+        const bodyColor = "#87CEEB", stripeColor = "#4169E1", eyeColor = "#ffffff";
+        walkCtx.fillStyle = bodyColor; walkCtx.fillRect(x, y, 22, 14);
+        walkCtx.fillStyle = stripeColor; walkCtx.fillRect(x + 4, y, 3, 14); walkCtx.fillRect(x + 11, y, 3, 14);
+        const hx = x + 16, hy = y - 10;
+        walkCtx.fillStyle = bodyColor; walkCtx.fillRect(hx, hy, 12, 12);
+        walkCtx.fillStyle = stripeColor; walkCtx.fillRect(hx + 4, hy, 2, 4);
+        walkCtx.fillStyle = bodyColor; walkCtx.fillRect(hx + 2, hy - 3, 3, 3); walkCtx.fillRect(hx + 9, hy - 3, 3, 3);
+        walkCtx.fillStyle = eyeColor; walkCtx.fillRect(hx + 2, hy + 2, 4, 4); walkCtx.fillRect(hx + 7, hy + 2, 4, 4);
+        walkCtx.fillStyle = "#9370DB"; walkCtx.fillRect(hx + 3, hy + 3, 1, 1); walkCtx.fillRect(hx + 8, hy + 3, 1, 1);
+        walkCtx.fillStyle = "#ffffff"; walkCtx.fillRect(x + 28, y - 2, 6, 2);
+        walkCtx.fillStyle = bodyColor;
+        if (frame % 20 < 10) {
+          walkCtx.fillRect(x + 1, y + 14, 4, 4); walkCtx.fillRect(x + 12, y + 14, 4, 4);
+        } else {
+          walkCtx.fillRect(x + 5, y + 14, 4, 4); walkCtx.fillRect(x + 17, y + 14, 4, 4);
+        }
+        walkCtx.restore();
+      }
+
+      function isTitleVisible() {
+        const overlay = document.getElementById('setupOverlay');
+        return !!overlay && overlay.style.display !== 'none';
+      }
+
+      function tickTitleWalk() {
+        if (!isTitleVisible()) { rafId = null; return; }
+        walkCtx.clearRect(0, 0, 200, 50);
+        catX += SPEED * direction;
+        walkFrame++;
+        if (catX > 200 - CAT_W - MARGIN) direction = -1;
+        if (catX < MARGIN) direction = 1;
+        drawTitleCat(catX, 12, walkFrame, direction === 1);
+        rafId = requestAnimationFrame(tickTitleWalk);
+      }
+
+      // タイトル画面が(再)表示されるたびにアニメーションを再開する
+      setInterval(function() {
+        if (isTitleVisible() && rafId === null) {
+          rafId = requestAnimationFrame(tickTitleWalk);
+        }
+      }, 300);
+
+      if (isTitleVisible()) {
+        rafId = requestAnimationFrame(tickTitleWalk);
+      }
+    })();
+    // ================= 🛒 課金（ウォレット接続・$GANJAバーン送金・確認） =================
+    const BILLING_ENABLED = true;    // true＝STARTで、選んだアイテムの代金を$GANJAでバーン／false＝無課金テスト
+    const GANJA_TOKEN = "0x9aA42de5eC6f3B3BbF252bf8ac81ACB338D888b7";
+    const BURN_ADDRESS = "0x000000000000000000000000000000000000dEaD";
+    const ITEM_PRICE = 500;          // 1アイテムあたり（$GANJA）。GAS側の ITEM_PRICE_GANJA と同じ数にする
+    const FLARE_CHAIN = { chainId: "0xe", chainName: "Flare Mainnet", nativeCurrency: { name: "Flare", symbol: "FLR", decimals: 18 }, rpcUrls: ["https://flare-api.flare.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://flare-explorer.flare.network"] };
+    const DEFAULT_NOTE = BILLING_ENABLED ? "Items are paid with $GANJA (burned). Use a wallet browser." : "TEST MODE: items are free for now";
+    let walletAddress = "", ethProv = null, walletResolve = null;
+    const discovered = [];           // EIP-6963：端末にあるウォレットの一覧
+    window.addEventListener("eip6963:announceProvider", function(ev) {
+      const d = ev && ev.detail;
+      if (!d || !d.provider || !d.info) return;
+      if (!discovered.some(function(w) { return w.provider === d.provider; })) discovered.push({ name: d.info.name, icon: d.info.icon, rdns: d.info.rdns || "", provider: d.provider });
+    });
+    function discoverWallets() { try { window.dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {} }
+    discoverWallets();
+    function eth() { return ethProv || window.ethereum || null; }
+    function walletMsg(text, isErr) { const el = document.getElementById("walletMsg"); if (el) { el.textContent = text || ""; el.classList.toggle("err", !!isErr); } }
+    function shortAddr(a) { return a ? a.slice(0, 6) + "…" + a.slice(-4) : ""; }
+    // 💡 プレイの方法は「ウォレット接続」か「Xアカ入力」のどちらか一方。どちらも無ければゲスト（記録されない）
+    // X IDに使える文字：英数字・アンダースコアに加えて、日本語など各国の文字もOK（記号・空白・絵文字は除く）。15文字まで
+    function cleanX(v) { return Array.from(String(v || "").replace(/[^\p{L}\p{N}\p{M}_]/gu, "")).slice(0, 15).join(""); }
+    function xId() { const el = document.getElementById("xInput"); return el ? cleanX(el.value) : ""; }
+    function playMode() { return walletAddress ? "wallet" : (xId() ? "x" : "guest"); }
+    function updateWalletUI() {   // ウォレット／Xアカ、どちらが変わった時でも、画面の表示をまとめて更新する
+      const b = document.getElementById("btnWallet");
+      if (b) { b.textContent = walletAddress ? shortAddr(walletAddress) : "CONNECT"; b.classList.toggle("on", !!walletAddress); }
+      const xi = document.getElementById("xInput"), xc = document.getElementById("xClear");
+      if (xi) xi.classList.toggle("on", !!xId() && !walletAddress);
+      if (xc) xc.style.display = (xi && xi.value) ? "block" : "none";
+    }
+    function clearXId() {   // ウォレットを選んだら、Xアカ入力は消す（どちらか一方だけ）
+      const xi = document.getElementById("xInput"); if (xi) xi.value = "";
+      lsDel("ganjaCatRunId");
+    }
+    function disconnectWallet() {
+      if (ethProv && ethProv.isWalletConnect) { try { ethProv.disconnect(); } catch (e) {} }
+      walletAddress = ""; ethProv = null; lsDel("gcr2Wallet"); lsSet("gcr2WalletOff", "1"); updateWalletUI();
+    }
+    // 🔀 切り替えの確認メッセージ
+    let switchYesCb = null;
+    function askSwitch(msg, onYes) {
+      const m = document.getElementById("switchModal"), t = document.getElementById("switchMsg");
+      if (!m || !t) { onYes(); return; }
+      t.textContent = msg; switchYesCb = onYes; m.style.display = "flex";
+    }
+    (function() {
+      const y = document.getElementById("switchYes"), n = document.getElementById("switchNo"), m = document.getElementById("switchModal");
+      if (y) y.addEventListener("click", function() { if (m) m.style.display = "none"; const cb = switchYesCb; switchYesCb = null; if (cb) cb(); });
+      if (n) n.addEventListener("click", function() { if (m) m.style.display = "none"; switchYesCb = null; });
+    })();
+    function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+    function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+    let autoFilledAddr = "";
+    function fillRewardWallet() {   // 報酬アドレス欄に、接続中のアドレスを最初から入れる（書き換え可能）
+      const wi = document.getElementById("walletInput");
+      if (!wi || !walletAddress) return;
+      if (!wi.value.trim() || wi.value.trim() === autoFilledAddr) { wi.value = walletAddress; autoFilledAddr = walletAddress; }
+    }
+    function saveWalletChoice(provider) {   // 選んだウォレットを覚える
+      if (provider && provider.isWalletConnect) { lsSet("gcr2Wallet", JSON.stringify({ wc: true })); lsDel("gcr2WalletOff"); return; }
+      let rdns = "", name = "";
+      discovered.forEach(function(w) { if (w.provider === provider) { rdns = w.rdns || ""; name = w.name || ""; } });
+      lsSet("gcr2Wallet", JSON.stringify({ rdns: rdns, name: name, injected: !rdns }));
+      lsDel("gcr2WalletOff");
+    }
+    function hookProvider(p) {
+      if (!p || !p.on || p.__gcHooked) return;
+      p.__gcHooked = true;
+      if (p.isWalletConnect) p.on("disconnect", function() { walletAddress = ""; ethProv = null; updateWalletUI(); });
+      p.on("accountsChanged", function(a) { walletAddress = (a && a[0]) || ""; if (!walletAddress) ethProv = null; else clearXId(); updateWalletUI(); fillRewardWallet(); });
+    }
+    function closeWalletModal(connected) {
+      const m = document.getElementById("walletModal");
+      if (m) m.style.display = "none";
+      if (walletResolve) { const r = walletResolve; walletResolve = null; r(!!connected); }
+    }
+    let wcError = "";
+    function renderWalletModal() {
+      const list = document.getElementById("walletList"), title = document.getElementById("walletTitle");
+      if (!list || !title) return;
+      list.textContent = "";
+      const add = function(tag, cls, text) { const el = document.createElement(tag); el.className = cls; el.textContent = text; list.appendChild(el); return el; };
+      if (walletAddress) {
+        title.textContent = "WALLET";
+        add("div", "wallet-addr", walletAddress);
+        add("button", "wallet-item", "Disconnect").addEventListener("click", function() { if (ethProv && ethProv.isWalletConnect) { try { ethProv.disconnect(); } catch (e) {} } walletAddress = ""; ethProv = null; lsDel("gcr2Wallet"); lsSet("gcr2WalletOff", "1"); updateWalletUI(); closeWalletModal(false); });
+        return;
+      }
+      title.textContent = "CONNECT WALLET";
+      const wallets = discovered.slice();
+      if (window.ethereum && !wallets.some(function(w) { return w.provider === window.ethereum; })) wallets.push({ name: "Browser Wallet", icon: "", provider: window.ethereum });
+      if (!wallets.length) add("div", "wallet-hint", "No wallet found in this browser. Choose WalletConnect below (Bifrost, MetaMask, etc.), or open this page in your wallet app's browser.");
+      wallets.forEach(function(w) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "wallet-item";
+        if (w.icon) { const im = document.createElement("img"); im.src = w.icon; im.alt = ""; b.appendChild(im); }
+        const sp = document.createElement("span"); sp.textContent = w.name; b.appendChild(sp);
+        b.addEventListener("click", function() { connectWith(w.provider); });
+        list.appendChild(b);
+      });
+      const wc = add("button", "wallet-item", "WalletConnect (Bifrost, MetaMask...)");
+      wc.addEventListener("click", function() { connectWithWC(); });
+      if (!wallets.length && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "")) {
+        const a = add("a", "wallet-item", "Open in MetaMask app");
+        a.href = "https://metamask.app.link/dapp/" + location.host + location.pathname + location.search;
+      }
+      if (wcError) add("div", "wallet-hint", wcError);
+    }
+    function openWalletModal() {
+      discoverWallets();
+      renderWalletModal();
+      const m = document.getElementById("walletModal");
+      if (m) m.style.display = "flex";
+    }
+    function connectWallet() { return new Promise(function(resolve) { walletResolve = resolve; openWalletModal(); }); }
+    async function ensureFlare() {
+      const id = await eth().request({ method: "eth_chainId" });
+      if (id === FLARE_CHAIN.chainId) return;
+      try { await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: FLARE_CHAIN.chainId }] }); }
+      catch (e) {
+        if (e && (e.code === 4902 || /Unrecognized chain/i.test(e.message || ""))) await eth().request({ method: "wallet_addEthereumChain", params: [FLARE_CHAIN] });
+        else throw e;
+      }
+    }
+    // 🔗 WalletConnect（スマホの普通のブラウザから、Bifrost等のウォレットアプリで接続する）
+    const WC_PROJECT_ID = "824989a895bef4378cf37b0518a22e88";   // Reown Project ID（公開されても問題ないID。許可ドメインで保護）
+    const WC_MODULE_URL = "https://esm.sh/@walletconnect/ethereum-provider@2.26.0";
+    let wcPromise = null;
+    function getWcProvider() {   // 押されたときだけ読み込む（ふだんのページ表示は重くしない）
+      if (wcPromise) return wcPromise;
+      wcPromise = (async function() {
+        const mod = await import(WC_MODULE_URL);
+        const EP = mod.EthereumProvider || (mod.default && (mod.default.EthereumProvider || mod.default));
+        return await EP.init({
+          projectId: WC_PROJECT_ID,
+          optionalChains: [14],
+          rpcMap: { 14: FLARE_CHAIN.rpcUrls[0] },
+          showQrModal: true,
+          metadata: { name: "Ganja Cat Run 2", description: "GanjaFlare GAME CAT", url: location.origin, icons: [] }
+        });
+      })().catch(function(e) { wcPromise = null; throw e; });
+      return wcPromise;
+    }
+    async function connectWithWC() {
+      wcError = "";
+      try {
+        walletMsg("Loading WalletConnect...");
+        const p = await getWcProvider();
+        if (!p.session) await p.connect();
+        const a = p.accounts && p.accounts[0];
+        if (!a) throw new Error("no account");
+        ethProv = p; walletAddress = a;
+        clearXId(); hookProvider(p); updateWalletUI(); walletMsg(DEFAULT_NOTE);
+        saveWalletChoice(p); fillRewardWallet();
+        closeWalletModal(true);
+      } catch (e) {
+        ethProv = null; walletAddress = ""; updateWalletUI();
+        wcError = "WalletConnect failed or was cancelled. Please try again.";
+        walletMsg(DEFAULT_NOTE);
+        renderWalletModal();
+      }
+    }
+    async function connectWith(provider) {
+      try {
+        const acc = await provider.request({ method: "eth_requestAccounts" });
+        if (!acc || !acc[0]) throw new Error("no account");
+        ethProv = provider; walletAddress = acc[0];
+        await ensureFlare();
+        clearXId(); hookProvider(provider); updateWalletUI(); walletMsg(DEFAULT_NOTE);
+        saveWalletChoice(provider); fillRewardWallet();
+        closeWalletModal(true);
+      } catch (e) {
+        ethProv = null; walletAddress = ""; updateWalletUI(); walletMsg("Wallet connection cancelled.", true);
+      }
+    }
+    function encodeTransfer(to, amount) {   // ERC-20 transfer(to, amount×10^18)
+      return "0xa9059cbb" + to.toLowerCase().replace("0x", "").padStart(64, "0") + (BigInt(amount) * 10n ** 18n).toString(16).padStart(64, "0");
+    }
+    async function ganjaBalance(addr) {
+      const r = await eth().request({ method: "eth_call", params: [{ to: GANJA_TOKEN, data: "0x70a08231" + addr.toLowerCase().replace("0x", "").padStart(64, "0") }, "latest"] });
+      return BigInt(r || "0x0") / (10n ** 18n);
+    }
+    async function waitReceipt(hash, timeoutMs) {
+      const t0 = Date.now();
+      while (Date.now() - t0 < timeoutMs) {
+        const rc = await eth().request({ method: "eth_getTransactionReceipt", params: [hash] });
+        if (rc) return rc;
+        await new Promise(function(r) { setTimeout(r, 2000); });
+      }
+      return null;
+    }
+
+
+    async function verifyOnServer(hash, ids) {   // サーバー（GAS）が、ブロックチェーン上の取引内容を確かめて記録する
+      for (let i = 0; i < 3; i++) {
+        try {
+          const res = await Promise.race([callGasApi("verifyPurchase", { wallet: walletAddress, txHash: hash, items: ids.join(",") }), new Promise(function(_, rej) { setTimeout(function() { rej(new Error("timeout")); }, 20000); })]);
+          if (res && res.status === "success") return { ok: true };
+          if (res && res.reason && res.reason !== "not_found") return { ok: false, message: res.message || "Payment could not be verified." };
+        } catch (e) {}
+        await new Promise(function(r) { setTimeout(r, 3000); });
+      }
+      return { ok: true, unverified: true };   // サーバーに届かない場合は、支払い済みなので、そのまま遊べる
+    }
+    async function purchaseItems() {
+      const ids = selectedItemIds();
+      if (!BILLING_ENABLED || !ids.length) return true;
+      try {
+        if (!walletAddress && !(await connectWallet())) { walletMsg("Connect a wallet to buy items.", true); return false; }
+        await ensureFlare();
+        const total = itemsTotal();
+        if ((await ganjaBalance(walletAddress)) < BigInt(total)) { walletMsg("Not enough $GANJA (" + total + " needed).", true); return false; }
+        walletMsg("Confirm the payment in your wallet" + (eth().isWalletConnect ? " app (open it if no request appears)" : "") + "... (" + total + " GANJA)");
+        let hash;
+        try { hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: walletAddress, to: GANJA_TOKEN, data: encodeTransfer(BURN_ADDRESS, total) }] }); }
+        catch (e) { walletMsg("Payment cancelled.", true); return false; }
+        walletMsg("Waiting for confirmation...");
+        const rc = await waitReceipt(hash, 90000);
+        if (!rc) { walletMsg("Confirmation timed out. Check your wallet, then try again.", true); return false; }
+        if (rc.status !== "0x1") { walletMsg("The payment failed. Nothing was burned.", true); return false; }
+        walletMsg("Verifying payment...");
+        const v = await verifyOnServer(hash, ids);
+        if (!v.ok) { walletMsg(v.message, true); return false; }
+        walletMsg("Payment complete! Starting...");
+        return true;
+      } catch (e) { walletMsg("Something went wrong. Please try again.", true); return false; }
+    }
+    (function() {
+      const b = document.getElementById("btnWallet"), c = document.getElementById("walletClose");
+      if (b) b.addEventListener("click", function() {
+        if (!walletAddress && xId()) {
+          askSwitch("Clear your X ID and play with a wallet?", function() { openWalletModal(); });
+        } else { openWalletModal(); }
+      });
+      if (c) c.addEventListener("click", function() { closeWalletModal(!!walletAddress); });
+      walletMsg(DEFAULT_NOTE);
+      updateWalletUI();
+    })();
+    // 🐦 Xアカ入力。保存キーは ganjaCatRunId（他のGAME CATゲームと共通なので、前に入れたIDもそのまま戻る）
+    (function() {
+      const xi = document.getElementById("xInput"), xc = document.getElementById("xClear");
+      const saved = lsGet("ganjaCatRunId");
+      if (xi && saved) xi.value = cleanX(saved);
+      const persist = function() {   // 入力したIDは、いつも自動で記憶する
+        const v = xId();
+        if (v) lsSet("ganjaCatRunId", v); else lsDel("ganjaCatRunId");
+      };
+      if (xi) {
+        // 日本語入力（変換中）は、確定するまで文字をいじらない
+        let composing = false;
+        const onXInput = function() {
+          const c = cleanX(xi.value);
+          if (c !== xi.value) xi.value = c;
+          persist(); updateWalletUI();
+        };
+        xi.addEventListener("compositionstart", function() { composing = true; });
+        xi.addEventListener("compositionend", function() { composing = false; onXInput(); });
+        xi.addEventListener("input", function(e) { if (composing || e.isComposing) return; onXInput(); });
+        // ウォレット接続中にXアカ欄を選んだら、確認してからウォレットを切断する
+        xi.addEventListener("focus", function() {
+          if (!walletAddress) return;
+          xi.blur();
+          askSwitch("Disconnect your wallet and play with an X ID?", function() { disconnectWallet(); xi.focus(); });
+        });
+      }
+      if (xc) xc.addEventListener("click", function() { if (xi) xi.value = ""; lsDel("ganjaCatRunId"); updateWalletUI(); });
+      updateWalletUI();
+    })();
+    // 🔁 以前つないだウォレットを、確認なしで自動的に再接続する（選んだウォレットも覚えている）
+    function pickSavedProvider() {
+      discoverWallets();
+      let saved = null;
+      try { saved = JSON.parse(lsGet("gcr2Wallet") || "null"); } catch (e) {}
+      if (saved) {
+        const m = discovered.filter(function(w) { return saved.rdns ? w.rdns === saved.rdns : (saved.name && w.name === saved.name); })[0];
+        if (m) return m.provider;
+        if (saved.injected && window.ethereum) return window.ethereum;
+        return null;
+      }
+      if (!lsGet("gcr2WalletOff") && window.ethereum) return window.ethereum;   // ウォレットアプリ内ブラウザ（以前の動作）
+      return null;
+    }
+    async function tryRestoreWallet() {
+      if (xId()) return false;   // Xアカでプレイ中は、ウォレットを自動で戻さない
+      if (walletAddress) return true;
+      let sv = null;
+      try { sv = JSON.parse(lsGet("gcr2Wallet") || "null"); } catch (e) {}
+      if (sv && sv.wc) {   // WalletConnectで接続していた場合：保存されたセッションから戻す
+        try {
+          const w = await getWcProvider();
+          if (!walletAddress && w.session && w.accounts && w.accounts[0]) { ethProv = w; walletAddress = w.accounts[0]; hookProvider(w); updateWalletUI(); fillRewardWallet(); return true; }
+        } catch (e) {}
+        return false;
+      }
+      const p = pickSavedProvider();
+      if (!p || !p.request) return false;
+      try {
+        const a = await p.request({ method: "eth_accounts" });
+        if (a && a[0] && !walletAddress) { ethProv = p; walletAddress = a[0]; hookProvider(p); updateWalletUI(); saveWalletChoice(p); fillRewardWallet(); return true; }
+      } catch (e) {}
+      return false;
+    }
+    [0, 400, 1200, 2500, 4500].forEach(function(ms) { setTimeout(function() { tryRestoreWallet(); }, ms); });   // ウォレットの検出が遅れる場合に備え、数回試す
+    try { updateStartLabel(); } catch (e) {}
+    // =====================================================================
+    // 🪙 COIN CRASH 本体（マッチ3）
+    //   盤面ロジック・描画・効果音は、MIT License のマッチ3ゲームを参考に、ゼロから書き直したもの
+    //   Based on http://rembound.com/articles/how-to-make-a-match3-game-with-html5-canvas
+    //   Copyright (c) 2015 Rembound https://github.com/rembound/
+    //   Copyright (c) 2025 Alexander Bazhanov https://github.com/bazhanius  (MIT License)
+    // =====================================================================
+    const COLS = 7, ROWS = 7, T = 21, BX = 4, BY = 6;   // 盤面：7×7、1マス21px（画面は240×160のまま）
+    const PX = 158;                                       // 右パネルの左端
+    const JOKER = 7, GRAV = 90, TAU = Math.PI * 2;
+    let TIME_RECOVER_DIV = 12, TIME_DECAY_DIV = 3000;     // ⏱ 点が入ると「点÷この数」秒だけ時間が回復する／点が高いほど、時間の減りが速くなる（元のゲームは 3 と 3000。3だと、遊ぶ人が上手いほど延々と終わらないため、約60秒で終わるよう12にした）
+    const BOOST_TH = [500, 250, 125];                     // 同色消し／周囲爆破／ジョーカー：何点ごとに1回貯まるか
+    const BOOST_NAME = ["COLOR BLAST", "AREA BLAST", "JOKER"];
+    const ZOOM_BTN = { x: PX, y: 112, w: 78, h: 18 };
+    const ICONS = [{ x: 158, y: 52, w: 24, h: 24 }, { x: 185, y: 52, w: 24, h: 24 }, { x: 212, y: 52, w: 24, h: 24 }];
+    // コイン7色：ゴールド／シルバー／ブロンズ／青／薄紫／黄緑／ピンク（mark＝中央の葉っぱの色）
+    const COIN_COLORS = [
+      { base: "#ffd700", dark: "#b8860b", light: "#fff3a0", mark: "#10b981" },
+      { base: "#cfd4dc", dark: "#6b7280", light: "#ffffff", mark: "#0f766e" },
+      { base: "#cd7f32", dark: "#7a431a", light: "#f0b27a", mark: "#10b981" },
+      { base: "#3b82f6", dark: "#1e3a8a", light: "#a5c8ff", mark: "#a7f3d0" },
+      { base: "#c4a7f5", dark: "#6d4aa8", light: "#eadcff", mark: "#047857" },
+      { base: "#a3e635", dark: "#4d7c0f", light: "#e1ffa0", mark: "#14532d" },
+      { base: "#f472b6", dark: "#9d174d", light: "#ffc2e2", mark: "#047857" }
+    ];
+
+    let grid = [], phase = "idle", phaseT = 0, gt = 0, lastTs = null;
+    let timeLeft = 60, timeMax = 60, timeUp = false, chargeMul = 1, combo = 0, lastTickSec = 99;
+    let used = [0, 0, 0], bonus = [0, 0, 0], lastAvail = [0, 0, 0], armed = -1;
+    let sel = null, drag = false, hint = null, lastInput = 0, curSwap = null, introBeep = false;
+    let msg = "", msgT = 0, texts = [], sparks = [], zoomOn = false, bestScore = 0, clinkNext = 0;
+
+    function bgColor() { return "#8b956d"; }
+    function rand7() { return Math.floor(Math.random() * 7); }
+    function easeOutBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+    function txt(s, x, y, size, color, align) {
+      ctx.font = "bold " + size + "px 'Courier New'"; ctx.textAlign = align || "left"; ctx.fillStyle = color; ctx.fillText(s, x, y);
+    }
+    function shadowTxt(s, x, y, size, color, align) { txt(s, x + 1, y + 1, size, "#000", align); txt(s, x, y, size, color, align); }
+
+    // ---------- 🎨 ドット絵（先に1回だけ描いておく） ----------
+    function makeSprite(w, h, fn) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; fn(cv.getContext("2d")); return cv; }
+    function paintLeaf(g, x, y, color) {   // GCRのコインと同じ、葉っぱのマーク
+      g.fillStyle = color; g.fillRect(x - 1, y - 6, 2, 12); g.fillRect(x - 5, y - 2, 10, 2);
+      g.fillRect(x - 4, y - 4, 2, 2); g.fillRect(x + 2, y - 4, 2, 2); g.fillRect(x - 3, y + 2, 2, 2); g.fillRect(x + 1, y + 2, 2, 2);
+    }
+    const sprCoin = COIN_COLORS.map(function(col) {
+      return makeSprite(T, T, function(g) {
+        const cx = T / 2, cy = T / 2;
+        g.fillStyle = col.dark; g.beginPath(); g.arc(cx, cy + 1, 9, 0, TAU); g.fill();   // 厚み
+        g.fillStyle = col.base; g.beginPath(); g.arc(cx, cy, 9, 0, TAU); g.fill();
+        g.strokeStyle = col.dark; g.lineWidth = 1; g.stroke();
+        g.strokeStyle = col.light; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 7, Math.PI * 0.95, Math.PI * 1.6); g.stroke();   // つや
+        paintLeaf(g, cx, cy, col.mark);
+      });
+    });
+    function paintJoker(g, cx, cy, r) {   // 7色のコインを、ピザのように7等分
+      for (let i = 0; i < 7; i++) {
+        g.fillStyle = COIN_COLORS[i].base; g.beginPath(); g.moveTo(cx, cy);
+        g.arc(cx, cy, r, -Math.PI / 2 + i * TAU / 7, -Math.PI / 2 + (i + 1) * TAU / 7); g.closePath(); g.fill();
+      }
+      g.strokeStyle = "#3a3a3a"; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
+      g.fillStyle = "#ffffff"; g.beginPath(); g.arc(cx, cy, 2, 0, TAU); g.fill();
+    }
+    const sprJoker = makeSprite(T, T, function(g) { paintJoker(g, T / 2, T / 2, 9); });
+    const sprIcon = [
+      makeSprite(24, 24, function(g) {   // 同色を全部消す＝GCRのダイヤ
+        g.translate(12, 13); g.scale(1.25, 1.25);
+        g.fillStyle = "#00FFFF"; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, -2); g.lineTo(4, 8); g.lineTo(-4, 8); g.lineTo(-7, -2); g.closePath(); g.fill();
+        g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.stroke(); g.fillStyle = "#ffffff"; g.fillRect(-2, -5, 4, 3);
+      }),
+      makeSprite(24, 24, function(g) {   // 周囲を爆破＝GCRのニトロ
+        g.translate(12, 14); g.scale(0.82, 0.82);
+        g.fillStyle = "#16a34a"; g.fillRect(-8, -7, 16, 19); g.fillStyle = "#4ade80"; g.fillRect(-6, -6, 4, 15);
+        g.fillStyle = "#14532d"; g.fillRect(-8, 1, 16, 3); g.fillStyle = "#6b7280"; g.fillRect(-6, -11, 12, 5); g.fillStyle = "#d1d5db"; g.fillRect(-2, -15, 4, 4);
+      }),
+      makeSprite(24, 24, function(g) { paintJoker(g, 12, 12, 10); })   // ジョーカー
+    ];
+    function drawItemRoulette(cv) {   // 🎰 ルーレット
+      const c = cv.getContext("2d"); c.clearRect(0, 0, 32, 32);
+      const cols = ["#ef4444", "#fde047", "#22c55e", "#3b82f6", "#ef4444", "#fde047", "#22c55e", "#3b82f6"];
+      for (let i = 0; i < 8; i++) { c.fillStyle = cols[i]; c.beginPath(); c.moveTo(16, 18); c.arc(16, 18, 13, i * TAU / 8, (i + 1) * TAU / 8); c.closePath(); c.fill(); }
+      c.strokeStyle = "#111827"; c.lineWidth = 2; c.beginPath(); c.arc(16, 18, 13, 0, TAU); c.stroke();
+      c.fillStyle = "#f8fafc"; c.beginPath(); c.arc(16, 18, 3, 0, TAU); c.fill(); c.strokeStyle = "#111827"; c.lineWidth = 1; c.stroke();
+      c.fillStyle = "#f8fafc"; c.beginPath(); c.moveTo(16, 8); c.lineTo(12, 1); c.lineTo(20, 1); c.closePath(); c.fill();
+      c.strokeStyle = "#111827"; c.stroke();
+    }
+    function drawItemHourglass(cv) {   // ⏳ 砂時計＋上向きの矢印
+      const c = cv.getContext("2d"); c.clearRect(0, 0, 32, 32);
+      c.fillStyle = "#92400e"; c.fillRect(5, 3, 16, 3); c.fillRect(5, 27, 16, 3);
+      c.fillStyle = "#e0f2fe"; c.beginPath(); c.moveTo(7, 6); c.lineTo(19, 6); c.lineTo(15, 16); c.lineTo(19, 27); c.lineTo(7, 27); c.lineTo(11, 16); c.closePath(); c.fill();
+      c.fillStyle = "#fbbf24"; c.beginPath(); c.moveTo(11, 10); c.lineTo(15, 10); c.lineTo(13, 15); c.closePath(); c.fill(); c.fillRect(9, 24, 8, 3); c.fillRect(11, 21, 4, 3);
+      c.strokeStyle = "#475569"; c.lineWidth = 1; c.beginPath(); c.moveTo(7, 6); c.lineTo(11, 16); c.lineTo(7, 27); c.moveTo(19, 6); c.lineTo(15, 16); c.lineTo(19, 27); c.stroke();
+      c.fillStyle = "#22c55e"; c.beginPath(); c.moveTo(26, 3); c.lineTo(31, 11); c.lineTo(28, 11); c.lineTo(28, 20); c.lineTo(24, 20); c.lineTo(24, 11); c.lineTo(21, 11); c.closePath(); c.fill();
+      c.strokeStyle = "#14532d"; c.stroke();
+    }
+    function drawItemDrink(cv) {   // 🧪 毒々しい栄養ドリンク
+      const c = cv.getContext("2d"); c.clearRect(0, 0, 32, 32);
+      c.fillStyle = "#dc2626"; c.fillRect(11, 2, 10, 4); c.fillStyle = "#7f1d1d"; c.fillRect(11, 5, 10, 1);
+      c.fillStyle = "#6d28d9"; c.fillRect(13, 6, 6, 4); c.fillRect(8, 10, 16, 19);
+      c.fillStyle = "#84cc16"; c.fillRect(9, 13, 14, 15); c.fillStyle = "#bef264"; c.fillRect(10, 14, 2, 12);
+      c.fillStyle = "#4d7c0f"; c.fillRect(9, 24, 14, 4);
+      c.fillStyle = "#f8fafc"; c.fillRect(12, 16, 8, 7); c.fillStyle = "#111827"; c.fillRect(13, 17, 2, 2); c.fillRect(17, 17, 2, 2); c.fillRect(15, 20, 2, 1);
+      c.fillStyle = "#e9d5ff"; c.fillRect(12, 8, 1, 1); c.fillRect(20, 4, 2, 2); c.fillRect(24, 7, 2, 2);
+    }
+
+    // ---------- 🔊 効果音 ----------
+    let noiseBuf = null;
+    function sfxReady() { const c = ensureAudioCtx(); return (c && c.state === "running") ? c : null; }
+    function tn(type, f0, f1, dur, vol, delay) {
+      const c = sfxReady(); if (!c) return;
+      const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    function nz(dur, vol, freq, delay, kind) {
+      const c = sfxReady(); if (!c) return;
+      if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const t = c.currentTime + (delay || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = noiseBuf; f.type = kind || "highpass"; f.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t + dur + 0.02);
+    }
+    // 🪙 「かちゃん！」：落ちてきたコインが、下のコインにぶつかる音（2回カチッと当たる金属音）
+    function sfxClink(power) {
+      const c = sfxReady(); if (!c) return;
+      const t0 = Math.max(c.currentTime, clinkNext); if (t0 - c.currentTime > 0.16) return;   // 同時に落ちたものは、少しずつずらして鳴らす
+      clinkNext = t0 + 0.024;
+      const d = t0 - c.currentTime, base = 2300 + Math.random() * 900, v = 0.06 + 0.09 * power;
+      nz(0.012, v * 0.9, 5500, d);
+      tn("sine", base, base * 0.96, 0.07, v, d); tn("triangle", base * 2.32, base * 2.2, 0.05, v * 0.5, d); tn("sine", base * 4.1, base * 4.0, 0.03, v * 0.25, d);
+      const d2 = d + 0.028, b2 = base * (0.76 + Math.random() * 0.1);
+      nz(0.01, v * 0.6, 6000, d2); tn("sine", b2, b2 * 0.97, 0.12, v * 0.8, d2); tn("triangle", b2 * 2.76, b2 * 2.7, 0.07, v * 0.4, d2);
+    }
+    const SCALE_STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
+    function sfxClear(cmb, n) {   // コインが消える「ピロリン♪」。連鎖するほど音が高くなる
+      const f = 880 * Math.pow(2, SCALE_STEPS[Math.min(cmb - 1, 7)] / 12);
+      tn("square", f, f, 0.06, 0.07); tn("square", f * 1.5, f * 1.5, 0.13, 0.07, 0.06); tn("sine", f * 3, f * 3.02, 0.2, 0.05, 0.06);
+      if (n >= 4) { tn("triangle", f * 2, f * 2, 0.14, 0.07, 0.1); tn("sine", f * 4, f * 4, 0.2, 0.04, 0.12); }
+      if (cmb >= 2) [1319, 1760, 2349].forEach(function(q, i) { tn("sine", q, q, 0.22, 0.05, 0.12 + i * 0.05); });
+      nz(0.05, 0.05, 7000, 0);
+    }
+    function sfxSelect() { tn("square", 900, 1350, 0.05, 0.06); }
+    function sfxSwap() { tn("sine", 380, 720, 0.09, 0.1); nz(0.07, 0.04, 2500, 0); }
+    function sfxNo() { tn("square", 200, 130, 0.12, 0.08); }
+    function sfxCharge() { [988, 1319, 1760].forEach(function(f, i) { tn("triangle", f, f, 0.16, 0.08, i * 0.06); }); }
+    function sfxDiamond() { tn("sine", 1500, 4200, 0.28, 0.1); nz(0.25, 0.18, 5200, 0); [2093, 2637, 3136, 4186].forEach(function(f, i) { tn("sine", f, f, 0.2, 0.06, 0.05 + i * 0.05); }); }
+    function sfxNitro() { nz(0.45, 0.4, 700, 0, "lowpass"); tn("sine", 150, 36, 0.38, 0.5); tn("sawtooth", 320, 60, 0.3, 0.1); nz(0.15, 0.15, 4000, 0); }
+    function sfxJoker() { [523, 659, 784, 988, 1175, 1397, 1760].forEach(function(f, i) { tn("triangle", f, f, 0.22, 0.09, i * 0.045); tn("sine", f * 2, f * 2, 0.16, 0.04, i * 0.045); }); }
+    function sfxShuffle() { nz(0.35, 0.12, 1200, 0, "bandpass"); tn("sine", 300, 900, 0.3, 0.07); }
+    function sfxTick() { tn("square", 1000, 1000, 0.04, 0.06); }
+    function sfxGo() { tn("square", 1320, 1320, 0.16, 0.08); tn("square", 1760, 1760, 0.2, 0.08, 0.1); }
+    function sfxReadyBeep() { tn("square", 880, 880, 0.08, 0.07); }
+    function sfxOver() { [523, 440, 349, 262].forEach(function(f, i) { tn("square", f, f * 0.98, 0.18, 0.07, i * 0.16); }); }
+
+    // ---------- 🧩 盤面のロジック ----------
+    function newTile(t, row) { return { t: t, ry: row, vy: 0, clr: -1, ox: 0, oy: 0, bounce: 0, pop: 1 }; }
+    function tt(c, r) { const t = grid[c][r]; return t ? t.t : -1; }
+    function swapT(c1, r1, c2, r2) { const t = grid[c1][r1]; grid[c1][r1] = grid[c2][r2]; grid[c2][r2] = t; }
+    function lineRuns(get, n) {   // 一列の中の「3つ以上そろい」を探す。ジョーカーは、どの色にもなれる
+      const runs = []; let lastEnd = -1;
+      for (let i = 0; i < n - 2; i++) {
+        let col = -1, j = i;
+        while (j < n) {
+          const v = get(j); if (v < 0) break;
+          if (v !== JOKER) { if (col < 0) col = v; else if (v !== col) break; }
+          j++;
+        }
+        const len = j - i;
+        if (len >= 3 && i + len > lastEnd) { runs.push({ s: i, len: len }); lastEnd = i + len; }
+      }
+      return runs;
+    }
+    function findMatches() {   // そろい（セルの配列）の一覧
+      const out = [];
+      for (let r = 0; r < ROWS; r++) lineRuns(function(i) { return tt(i, r); }, COLS).forEach(function(u) { const cells = []; for (let k = 0; k < u.len; k++) cells.push([u.s + k, r]); out.push(cells); });
+      for (let c = 0; c < COLS; c++) lineRuns(function(i) { return tt(c, i); }, ROWS).forEach(function(u) { const cells = []; for (let k = 0; k < u.len; k++) cells.push([c, u.s + k]); out.push(cells); });
+      return out;
+    }
+    function listMoves() {   // 動かせる手の一覧（隣と入れ替えて、そろうもの）
+      const m = [];
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+        [[1, 0], [0, 1]].forEach(function(d) {
+          const c2 = c + d[0], r2 = r + d[1]; if (c2 >= COLS || r2 >= ROWS) return;
+          swapT(c, r, c2, r2); const runs = findMatches(); swapT(c, r, c2, r2);
+          if (runs.length) m.push({ c1: c, r1: r, c2: c2, r2: r2, len: Math.max.apply(null, runs.map(function(x) { return x.length; })) });
+        });
+      }
+      return m;
+    }
+    function fillBoard() {   // はじめから3つそろっていない、かつ動かせる手がある盤面を作る
+      let guard = 0;
+      do {
+        for (let c = 0; c < COLS; c++) { grid[c] = []; for (let r = 0; r < ROWS; r++) { const t = newTile(rand7(), r); t.pop = -0.03 * (c + r); grid[c][r] = t; } }
+        let g2 = 0, runs;
+        while ((runs = findMatches()).length && g2++ < 200) runs.forEach(function(run) { run.forEach(function(p) { grid[p[0]][p[1]].t = rand7(); }); });
+      } while ((findMatches().length || !listMoves().length) && guard++ < 500);
+    }
+    function anyJoker() { for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (tt(c, r) === JOKER) return true; return false; }
+
+    // ---------- ⚡ ブースター ----------
+    function avail(i) { return Math.floor(score * chargeMul / BOOST_TH[i]) + bonus[i] - used[i]; }
+    function gauge(i) { return (score * chargeMul % BOOST_TH[i]) / BOOST_TH[i]; }
+    function say(s, sec) { msg = s; msgT = sec || 1.6; }
+    function onBooster(i) {
+      if (phase !== "ready" || timeUp) return;
+      if (avail(i) <= 0) { sfxNo(); say("NOT READY"); return; }
+      if (i === 2 && anyJoker()) { sfxNo(); say("JOKER IN PLAY"); return; }
+      if (sel) { const s = sel; sel = null; applyBooster(i, s.c, s.r); return; }
+      armed = (armed === i) ? -1 : i; sfxSelect();
+      say(armed >= 0 ? "TAP A COIN" : "");
+    }
+    function applyBooster(i, c, r) {
+      const tile = grid[c][r]; if (!tile) return;
+      if (tile.t === JOKER) { sfxNo(); say("NOT ON JOKER"); return; }
+      armed = -1; used[i]++; hint = null;
+      if (i === 2) { tile.t = JOKER; tile.pop = 0.4; sfxJoker(); burst(c, r, 8, "#ffffff"); say("JOKER!"); beginClear(); return; }
+      let n = 0;
+      for (let a = 0; a < COLS; a++) for (let b = 0; b < ROWS; b++) {
+        const q = grid[a][b]; if (!q) continue;
+        const hit = (i === 0) ? (q.t === tile.t) : (Math.abs(a - c) <= 1 && Math.abs(b - r) <= 1);
+        if (hit) { q.clr = 0; n++; burst(a, b, 5, q.t === JOKER ? "#fff" : COIN_COLORS[q.t].light); }
+      }
+      if (i === 0) sfxDiamond(); else sfxNitro();
+      addScore(n * 6); texts.push({ x: BX + (c + 0.5) * T, y: BY + c * 0 + (r + 0.5) * T, life: 0.9, s: "+" + (n * 6) });
+      say(BOOST_NAME[i] + "!"); phase = "clear"; phaseT = 0;
+    }
+
+    // ---------- 🎮 ゲームの進行 ----------
+    function addScore(n) { score += n; timeLeft = Math.min(timeMax, timeLeft + Math.floor(n / TIME_RECOVER_DIV)); }   // 点が入ると、時間が少し回復する
+    function burst(c, r, n, color) {
+      for (let k = 0; k < n; k++) { const a = Math.random() * TAU, sp = 30 + Math.random() * 50; sparks.push({ x: BX + (c + 0.5) * T, y: BY + (r + 0.5) * T, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, life: 0.35 + Math.random() * 0.25, col: color }); }
+    }
+    function beginClear() {   // そろいを探して、あれば消す。なければ、手番を返す
+      const runs = findMatches();
+      if (!runs.length) { endResolve(); return; }
+      combo++;
+      let pts = 0, cells = 0;
+      runs.forEach(function(run) {
+        pts += run.length * run.length; cells += run.length;
+        const mid = run[Math.floor(run.length / 2)];
+        texts.push({ x: BX + (mid[0] + 0.5) * T, y: BY + (mid[1] + 0.5) * T, life: 0.8, s: "+" + (run.length * run.length) });
+        run.forEach(function(p) { const q = grid[p[0]][p[1]]; if (q && q.clr < 0) { q.clr = 0; burst(p[0], p[1], 3, q.t === JOKER ? "#fff" : COIN_COLORS[q.t].light); } });
+      });
+      addScore(pts); sfxClear(combo, cells);
+      if (combo >= 2) say("COMBO x" + combo + "!");
+      phase = "clear"; phaseT = 0;
+    }
+    function startFall() {   // 空いたところに、上のコインが落ちる（足りない分は、上から新しいコインが降ってくる）
+      for (let c = 0; c < COLS; c++) {
+        let w = ROWS - 1;
+        for (let r = ROWS - 1; r >= 0; r--) if (grid[c][r]) { if (w !== r) { grid[c][w] = grid[c][r]; grid[c][r] = null; } w--; }
+        for (let r = w, k = 1; r >= 0; r--, k++) grid[c][r] = newTile(rand7(), -k);
+      }
+      phase = "fall"; phaseT = 0;
+    }
+    function endResolve() {
+      combo = 0; hint = null; lastInput = gt;
+      if (!listMoves().length) { sparks.length = 0; fillBoard(); sfxShuffle(); say("SHUFFLE!", 1.4); }   // 動かせる手がなくなったら、盤面をシャッフル
+      phase = "ready";
+    }
+    function trySwap(c1, r1, c2, r2) {
+      swapT(c1, r1, c2, r2); const valid = findMatches().length > 0; swapT(c1, r1, c2, r2);
+      curSwap = { c1: c1, r1: r1, c2: c2, r2: r2, valid: valid, stage: 0 };
+      sel = null; drag = false; hint = null; armed = -1; phase = "swap"; phaseT = 0; sfxSwap();
+    }
+    function land(tile) {
+      const power = Math.min(1, tile.vy / 14);
+      tile.bounce = 0.14; tile.vy = 0; sfxClink(power);
+    }
+    function update(dt) {
+      gt += dt;
+      for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt; p.life -= dt; if (p.life <= 0) sparks.splice(i, 1); }
+      for (let i = texts.length - 1; i >= 0; i--) { const q = texts[i]; q.y -= 16 * dt; q.life -= dt; if (q.life <= 0) texts.splice(i, 1); }
+      if (msgT > 0) { msgT -= dt; if (msgT <= 0) msg = ""; }
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+        const q = grid[c][r]; if (!q) continue;
+        if (q.pop < 1) q.pop = Math.min(1, q.pop + dt * 5);
+        if (q.bounce > 0) q.bounce = Math.max(0, q.bounce - dt);
+      }
+      if (phase === "intro") {
+        phaseT += dt;
+        if (!introBeep) { introBeep = true; sfxReadyBeep(); }
+        if (phaseT > 0.8 && introBeep === true) { introBeep = 2; sfxGo(); }
+        if (phaseT > 1.3) { phase = "ready"; lastInput = gt; }
+        return;
+      }
+      // ⏱ 制限時間（点が高いほど、減るのが少しずつ速くなる）
+      timeLeft -= dt * (1 + score / TIME_DECAY_DIV);
+      if (timeLeft <= 10 && timeLeft > 0) { const s = Math.ceil(timeLeft); if (s !== lastTickSec) { lastTickSec = s; sfxTick(); } }
+      if (timeLeft <= 0) { timeLeft = 0; timeUp = true; }
+      for (let i = 0; i < 3; i++) { const a = avail(i); if (a > lastAvail[i]) { sfxCharge(); say(BOOST_NAME[i] + " READY!", 1.4); } lastAvail[i] = a; }
+
+      if (phase === "ready") {
+        if (timeUp) { finishPlay(); return; }
+        if (!hint && gt - lastInput > 15) {   // 15秒操作がなければ、おすすめの手を教える
+          const mv = listMoves().sort(function(a, b) { return b.len - a.len; });
+          if (mv.length) hint = { m: mv[0], until: gt + 5 };
+          lastInput = gt;
+        }
+        if (hint && gt > hint.until) hint = null;
+      } else if (phase === "swap") {
+        phaseT += dt;
+        const k = Math.min(1, phaseT / 0.12), e = curSwap.stage === 0 ? k : 1 - k, s = curSwap;
+        const A = grid[s.c1][s.r1], B = grid[s.c2][s.r2];
+        A.ox = (s.c2 - s.c1) * e; A.oy = (s.r2 - s.r1) * e; B.ox = (s.c1 - s.c2) * e; B.oy = (s.r1 - s.r2) * e;
+        if (k >= 1) {
+          if (s.stage === 0 && s.valid) { A.ox = A.oy = B.ox = B.oy = 0; swapT(s.c1, s.r1, s.c2, s.r2); combo = 0; beginClear(); }
+          else if (s.stage === 0) { s.stage = 1; phaseT = 0; sfxNo(); }
+          else { A.ox = A.oy = B.ox = B.oy = 0; phase = "ready"; lastInput = gt; }
+        }
+      } else if (phase === "clear") {
+        phaseT += dt;
+        for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && q.clr >= 0) q.clr = Math.min(1, phaseT / 0.2); }
+        if (phaseT >= 0.2) {
+          for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && q.clr >= 0) grid[c][r] = null; }
+          startFall();
+        }
+      } else if (phase === "fall") {
+        let moving = false;
+        for (let c = 0; c < COLS; c++) for (let r = ROWS - 1; r >= 0; r--) {
+          const q = grid[c][r]; if (!q || q.ry >= r) continue;
+          moving = true; q.vy += GRAV * dt; q.ry += q.vy * dt;
+          if (q.ry >= r) { q.ry = r; land(q); }
+        }
+        if (!moving) beginClear();   // 全部落ちたら、連鎖（新しいそろい）がないか調べる
+      }
+    }
+
+    // ---------- 🖌 描画 ----------
+    function drawCoinTile(t, c) {
+      if (t.pop <= 0) return;
+      const x = BX + (c + t.ox) * T, y = BY + (t.ry + t.oy) * T;
+      let s = 1, a = 1, sy = 1;
+      if (t.pop < 1) s = easeOutBack(t.pop);
+      if (t.clr >= 0) { s *= 1 - 0.5 * t.clr; a = 1 - t.clr; }
+      if (t.bounce > 0) sy = 1 - 0.16 * Math.sin(t.bounce / 0.14 * Math.PI);
+      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(x + T / 2, y + T / 2); ctx.scale(s, s);
+      ctx.translate(0, T / 2); ctx.scale(1, sy); ctx.translate(0, -T / 2);
+      if (t.t === JOKER) ctx.rotate(gt * 3);
+      ctx.drawImage(t.t === JOKER ? sprJoker : sprCoin[t.t], -T / 2, -T / 2);
+      if (t.clr >= 0 && t.clr < 0.5) { ctx.globalAlpha = 0.75 * (1 - t.clr * 2); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+    function strokeCell(c, r, color, w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.strokeRect(BX + c * T + 1, BY + r * T + 1, T - 2, T - 2); }
+    function render() {
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = bgColor(); ctx.fillRect(0, 0, 240, 160);
+      ctx.fillStyle = "#3f4a2c"; ctx.fillRect(BX - 2, BY - 2, COLS * T + 4, ROWS * T + 4);
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { ctx.fillStyle = (c + r) % 2 ? "#6f7b52" : "#66714b"; ctx.fillRect(BX + c * T, BY + r * T, T, T); }
+      ctx.save(); ctx.beginPath(); ctx.rect(BX, BY, COLS * T, ROWS * T); ctx.clip();   // 上から降ってくるコインは、盤面の枠の中だけに描く
+      let pair = null;
+      if (phase === "swap" && curSwap) pair = [grid[curSwap.c1][curSwap.r1], grid[curSwap.c2][curSwap.r2]];
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && (!pair || (q !== pair[0] && q !== pair[1]))) drawCoinTile(q, c); }
+      if (pair) { drawCoinTile(pair[0], curSwap.c1); drawCoinTile(pair[1], curSwap.c2); }
+      ctx.restore();
+      if (sel && phase === "ready") { const p = 0.6 + 0.4 * Math.sin(gt * 10); strokeCell(sel.c, sel.r, "#ffffff", 2); strokeCell(sel.c, sel.r, "rgba(40,50,25," + p + ")", 1); }
+      if (hint && phase === "ready") {   // おすすめの手：2枚が点滅して、矢印がゆれる
+        const m = hint.m, p = 0.5 + 0.5 * Math.sin(gt * 8);
+        strokeCell(m.c1, m.r1, "rgba(255,255,255," + (0.4 + 0.6 * p) + ")", 2); strokeCell(m.c2, m.r2, "rgba(255,255,255," + (0.4 + 0.6 * p) + ")", 2);
+        const ax = BX + (m.c1 + m.c2 + 1) / 2 * T + (m.c2 > m.c1 ? 3 * Math.sin(gt * 8) : 0), ay = BY + (m.r1 + m.r2 + 1) / 2 * T + (m.r2 > m.r1 ? 3 * Math.sin(gt * 8) : 0);
+        ctx.fillStyle = "#fff"; ctx.strokeStyle = "#222"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ax, ay, 3.5, 0, TAU); ctx.fill(); ctx.stroke();
+      }
+      if (armed >= 0) { ctx.fillStyle = "rgba(255,255,255," + (0.08 + 0.05 * Math.sin(gt * 8)) + ")"; ctx.fillRect(BX, BY, COLS * T, ROWS * T); }
+      sparks.forEach(function(p) { ctx.globalAlpha = Math.min(1, p.life * 3); ctx.fillStyle = p.col; ctx.fillRect(p.x - 1, p.y - 1, 2, 2); }); ctx.globalAlpha = 1;
+      texts.forEach(function(q) { ctx.globalAlpha = Math.min(1, q.life * 2.5); shadowTxt(q.s, q.x, q.y + 3, 10, "#ffffff", "center"); }); ctx.globalAlpha = 1;
+      drawPanel();
+      if (phase === "intro") {
+        ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(BX, BY, COLS * T, ROWS * T);
+        if (phaseT < 0.8) { if (Math.floor(phaseT / 0.2) % 2 === 0) shadowTxt("READY", BX + COLS * T / 2, 86, 16, "#ffffff", "center"); }
+        else shadowTxt("GO!", BX + COLS * T / 2, 88, 22, "#ffd700", "center");
+      } else if (timeUp && phase !== "ready" && phase !== "over") shadowTxt("TIME UP!", BX + COLS * T / 2, 86, 16, "#ff6b6b", "center");
+      ctx.textAlign = "left";
+    }
+    function drawPanel() {
+      txt("SCORE", PX, 13, 8, "#3a4228"); txt(String(score), PX, 27, 14, "#1f2615");
+      txt("TIME", PX, 38, 8, "#3a4228"); txt(String(Math.ceil(timeLeft)), PX + 78, 38, 9, timeLeft <= 10 ? "#c0261c" : "#1f2615", "right");
+      const ratio = Math.max(0, timeLeft / timeMax);
+      ctx.fillStyle = "#3a4228"; ctx.fillRect(PX, 41, 78, 6);
+      ctx.fillStyle = ratio > 0.33 ? "#4fb04f" : (ratio > 0.15 ? "#e0b020" : "#d9362b"); ctx.fillRect(PX + 1, 42, Math.round(76 * ratio), 4);
+      for (let i = 0; i < 3; i++) {
+        const b = ICONS[i], a = avail(i);
+        ctx.fillStyle = a > 0 ? "#2b3320" : "#56613f"; ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = (armed === i) ? "#ffffff" : (a > 0 ? "#ffd700" : "#2b3320"); ctx.lineWidth = armed === i ? 2 : 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+        ctx.globalAlpha = a > 0 ? 1 : 0.35; ctx.drawImage(sprIcon[i], b.x, b.y); ctx.globalAlpha = 1;
+        ctx.fillStyle = "#2b3320"; ctx.fillRect(b.x, b.y + 27, b.w, 4); ctx.fillStyle = "#ffd700"; ctx.fillRect(b.x + 1, b.y + 28, Math.round((b.w - 2) * gauge(i)), 2);
+        if (a > 0) { ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(b.x + b.w - 2, b.y + 3, 5.5, 0, TAU); ctx.fill(); txt(String(a), b.x + b.w - 2, b.y + 6, 8, "#ffffff", "center"); }
+      }
+      txt("BEST", PX, 94, 8, "#3a4228"); txt(String(Math.max(bestScore, score)), PX, 106, 11, "#1f2615");
+      const z = ZOOM_BTN; ctx.fillStyle = zoomOn ? "#ffd700" : "#2b3320"; ctx.fillRect(z.x, z.y, z.w, z.h);
+      txt(zoomOn ? "ZOOM OUT" : "ZOOM", z.x + z.w / 2, z.y + 13, 10, zoomOn ? "#2b3320" : "#ffd700", "center");
+      if (msg) txt(msg, PX + 39, 147, 9, "#7a1d12", "center");
+    }
+
+    // ---------- 🖐 操作（タップ／なぞる） ----------
+    function hit(x, y, b) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
+    function cellAt(x, y) { const c = Math.floor((x - BX) / T), r = Math.floor((y - BY) / T); return (c >= 0 && c < COLS && r >= 0 && r < ROWS) ? { c: c, r: r } : null; }
+    function adjacent(a, b) { return Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1; }
+    function toggleZoom() { zoomOn = !zoomOn; canvas.classList.toggle("zoom", zoomOn); sfxSelect(); }
+    function pDown(x, y) {
+      if (!isPlaying || isPaused || gameOver || confirmTitle || phase === "intro") return;
+      lastInput = gt; hint = null;
+      if (hit(x, y, ZOOM_BTN)) { toggleZoom(); return; }
+      for (let i = 0; i < 3; i++) if (hit(x, y, ICONS[i])) { onBooster(i); return; }
+      if (phase !== "ready" || timeUp) return;
+      const cl = cellAt(x, y);
+      if (!cl) { sel = null; drag = false; return; }
+      if (armed >= 0) { applyBooster(armed, cl.c, cl.r); return; }
+      if (sel) {
+        if (sel.c === cl.c && sel.r === cl.r) { sel = null; drag = true; return; }
+        if (adjacent(sel, cl)) { trySwap(sel.c, sel.r, cl.c, cl.r); return; }
+      }
+      sel = cl; drag = true; sfxSelect();
+    }
+    function pMove(x, y) {
+      if (!drag || !sel || phase !== "ready" || timeUp) return;
+      const cl = cellAt(x, y);
+      if (cl && adjacent(sel, cl)) trySwap(sel.c, sel.r, cl.c, cl.r);
+    }
+    function canvasPos(e) {   // 画面のタップ位置 → 240×160の座標（拡大中も、枠の太さも含めて正しく換算する）
+      const rect = canvas.getBoundingClientRect(), s = rect.width / 248;
+      return { x: (e.clientX - rect.left) / s - 4, y: (e.clientY - rect.top) / s - 4 };
+    }
+    (function() {
+      canvas.style.touchAction = "none";
+      canvas.addEventListener("pointerdown", function(e) { e.preventDefault(); if (readyPending) return; if (gameOver) { replay(); return; } const p = canvasPos(e); pDown(p.x, p.y); });
+      canvas.addEventListener("pointermove", function(e) { e.preventDefault(); const p = canvasPos(e); pMove(p.x, p.y); });
+      window.addEventListener("pointerup", function() { drag = false; });
+      window.addEventListener("pointercancel", function() { drag = false; });
+    })();
+    function padPress() { if (confirmTitle || readyPending) return; if (gameOver) replay(); }   // 十字キー・A/Bボタン：ゲームオーバー画面では、もう一度あそぶ
+    function handleDpadClick() { padPress(); }
+    function triggerJump() { padPress(); }
+    function replay() {
+      if (isSaving || Date.now() - gameOverAt < 700) return;   // 保存中、またはゲームオーバーの直後（0.7秒）は、リプレイしない
+      const sm = document.getElementById("statusMessage"); if (sm) sm.innerText = "";
+      startGame();
+    }
+
+    // ---------- 🔁 ゲームの開始・終了 ----------
+    function loop(ts) {
+      requestAnimationFrame(loop);
+      if (!isPlaying || isPaused || gameOver || readyPending) { lastTs = null; return; }
+      if (lastTs === null) lastTs = ts;
+      const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000)); lastTs = ts;
+      update(dt);
+      if (!gameOver) render();
+    }
+    function resetGame() {
+      gameOver = false; isPaused = false; confirmTitle = false; timeUp = false;
+      score = 0; combo = 0; used = [0, 0, 0]; bonus = [0, 0, 0]; lastAvail = [0, 0, 0]; armed = -1; sel = null; drag = false; hint = null;
+      texts = []; sparks = []; msg = ""; msgT = 0; lastTickSec = 99; introBeep = false; gt = 0; lastTs = null; curSwap = null;
+      timeMax = itemTime ? 90 : 60; timeLeft = timeMax;   // ⏳ 時間ブースト：制限時間1.5倍
+      chargeMul = itemDrink ? 1.5 : 1;                     // 🧪 ブースタードリンク：ブースターが貯まる速度1.5倍
+      if (itemRandom) { const k = Math.floor(Math.random() * 3); bonus[k] = 1; lastAvail[k] = 1; }   // 🎰 ランダムアイテム：開始時にブースター1つ
+      bestScore = parseInt(lsGet("coinCrashBest") || "0", 10) || 0;
+      fillBoard(); phase = "intro"; phaseT = 0;
+      sessionToken = ""; requestNewSessionToken();
+      const sm = document.getElementById("statusMessage"); if (sm) { sm.innerText = ""; sm.style.color = "#333"; }
+    }
+    function startGame() {
+      const overlay = document.getElementById("setupOverlay"); if (overlay) overlay.style.display = "none";
+      resetGame(); isPlaying = true; render();
+    }
+    function returnToTitle() {
+      confirmTitle = false;
+      itemRandom = false; itemTime = false; itemDrink = false; if (typeof refreshItemUI === "function") refreshItemUI();
+      bgmOff(); startPressed = false;
+      readyPending = false;
+      zoomOn = false; canvas.classList.remove("zoom");
+      try { loadTitleBoard(); } catch (e) {}
+      const sbtn = document.getElementById("btnNormal"); if (sbtn) sbtn.classList.remove("pressed");
+      const overlay = document.getElementById("setupOverlay"); if (overlay) overlay.style.display = "flex";
+      isPlaying = false; gameOver = false;
+    }
+    function finishPlay() {   // 時間切れ
+      gameOver = true; phase = "over"; gameOverAt = Date.now(); isSaving = true; sel = null; armed = -1; drag = false;
+      render(); sfxOver();
+      newBestFlag = score > bestScore && score > 0;
+      if (score > bestScore) { bestScore = score; lsSet("coinCrashBest", String(score)); }
+      showGameOverUI();
+    }
+    function showGameOverUI() {
+      itemRandom = false; itemTime = false; itemDrink = false; refreshItemUI();   // 時間切れでアイテムはリセット（再購入が必要）
+      ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, 240, 160);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff"; ctx.font = "bold 20px 'Courier New'"; ctx.fillText("TIME UP!", 120, 60);
+      ctx.fillStyle = "#FFD700"; ctx.font = "bold 12px 'Courier New'"; ctx.fillText("YOU SCORED " + score + " POINTS", 120, 82);
+      if (newBestFlag) { ctx.fillStyle = "#00FF00"; ctx.font = "bold 10px 'Courier New'"; ctx.fillText("NEW BEST!", 120, 98); }
+      isSaving = true;
+      captureSavingArea();
+      ctx.font = "bold 10px 'Courier New'"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.fillText("NOW SAVING SCORE...", 108, 122); ctx.textAlign = "left";
+      startSavingAnimation();
+      sendScoreToGAS(playerIdentity(), score, gameMode, "");
+    }
+    function drawSpinCoin(step) { const k = Math.max(0.12, Math.abs(Math.cos(step * 0.35))); ctx.scale(k, 1); ctx.drawImage(sprCoin[0], -T / 2, -T / 2); }
+    function togglePause() {
+      if (!isPlaying || gameOver || isReviving || readyPending || phase === "intro") return;
+      isPaused = !isPaused; confirmTitle = false;
+      if (isPaused) { lastTs = null; pauseFrame = ctx.getImageData(0, 0, 240, 160); drawPauseScreen(); }
+      else { lastTs = null; }
+    }
+    function drawReadyScreen() {   // 課金したあとの「タップ待ち」画面
+      ctx.fillStyle = bgColor(); ctx.fillRect(0, 0, 240, 160);
+      ctx.drawImage(sprCoin[0], 20, 118); ctx.drawImage(sprCoin[3], 60, 126); ctx.drawImage(sprCoin[6], 176, 120); ctx.drawImage(sprJoker, 204, 128);
+      ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, 240, 160);
+      shadowTxt("PAYMENT COMPLETE!", 120, 50, 12, "#6ee7b7", "center");
+      shadowTxt("READY?", 120, 86, 32, "#ffd700", "center");
+      if (Math.floor(readyFrame / 30) % 2 === 0) shadowTxt("TAP THE SCREEN TO START", 120, 112, 9, "#ffffff", "center");
+      ctx.textAlign = "left";
+    }
+    function initAudioAndStart(mode) {
+      bgmOn(); gameMode = mode;
+      try {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (C && !audioCtx) audioCtx = new C();
+        if (audioCtx && audioCtx.state === "suspended") { const p = audioCtx.resume(); if (p !== undefined) p.catch(function(err) { console.warn("Audio resume error:", err); }); }
+      } catch (e) { console.warn("AudioContext setup failed or blocked."); }
+      startGame();
+    }
+    requestAnimationFrame(loop);
+
+    function selectedItemIds() { const a = []; if (itemRandom) a.push("random"); if (itemTime) a.push("time"); if (itemDrink) a.push("drink"); return a; }
+    const ITEM_PRICES = { random: 500, time: 1000, drink: 1500 };   // $GANJA
+    function itemsTotal() { return selectedItemIds().reduce(function(s, id) { return s + ITEM_PRICES[id]; }, 0); }
+    function updateStartLabel() {   // STARTボタンの文字：アイテム無し＝FREE PLAY／有り＝START · 合計金額 GANJA
+      const sb = document.getElementById('btnNormal'); if (!sb) return;
+      const n = selectedItemIds().length;
+      let t = 'FREE PLAY';
+      if (n > 0) t = (typeof BILLING_ENABLED !== 'undefined' && BILLING_ENABLED) ? ('START \u00B7 ' + itemsTotal() + ' GANJA') : 'START';
+      if (sb.textContent !== t) sb.textContent = t;
+    }
+    function refreshItemUI() {
+      try { updateStartLabel(); } catch (e) {}
+      [['itemRandomCard', itemRandom], ['itemTimeCard', itemTime], ['itemDrinkCard', itemDrink]].forEach(function(p) {
+        const el = document.getElementById(p[0]);
+        if (el) { el.classList.toggle('sel', p[1]); el.setAttribute('aria-pressed', String(p[1])); }
+      });
+    }
+    (function() {
+      const defs = [['itemRandomCard', 'imgRandom', drawItemRoulette, function() { itemRandom = !itemRandom; }],
+                    ['itemTimeCard', 'imgTime', drawItemHourglass, function() { itemTime = !itemTime; }],
+                    ['itemDrinkCard', 'imgDrink', drawItemDrink, function() { itemDrink = !itemDrink; }]];
+      defs.forEach(function(d) {
+        const card = document.getElementById(d[0]), img = document.getElementById(d[1]);
+        if (img) d[2](img);
+        if (card) card.addEventListener('click', function() { d[3](); refreshItemUI(); tn('square', 880, 1320, 0.06, 0.08); });
+      });
+    })();
+
+    // 🔄 トークン取得に失敗しても、自動で数回リトライする
+    //    (Val Town経由になり、まれに通信が失敗することがあるための保険)
+    function requestNewSessionToken(attemptsLeft) {
+      if (attemptsLeft === undefined) attemptsLeft = 4;
+      console.log("[DEBUG] startSession リクエスト送信 (残り試行回数:", attemptsLeft, ")", new Date().toISOString());
+      callGasApi("startSession").then(function(data) {
+        if (data && data.status === "success" && data.token) {
+          sessionToken = data.token;
+          console.log("[DEBUG] startSession 成功、token受領:", sessionToken, new Date().toISOString());
+        } else {
+          console.warn("[DEBUG] startSession 応答が異常:", data, new Date().toISOString());
+          if (attemptsLeft > 1) {
+            setTimeout(function() { requestNewSessionToken(attemptsLeft - 1); }, 500);
+          }
+        }
+      }).catch(function(err) {
+        console.error("startSession failed:", err, new Date().toISOString());
+        if (attemptsLeft > 1) {
+          setTimeout(function() { requestNewSessionToken(attemptsLeft - 1); }, 500);
+        }
+      });
+    }
+    function showLeaderboardScreen() {   // SELECTボタン：ポーズ中ならタイトルに戻る確認／ゲームオーバー画面ならタイトルへ
+      if (gameOver) {
+        if (isSaving) return;
+        returnToTitle();
+        return;
+      }
+      if (confirmTitle) return;
+      if (!isPaused || isReviving) return;
+      confirmTitle = true; drawPauseScreen();
+    }
+
+    function drawPauseScreen() {
+      if (!isPaused) return;
+      ctx.putImageData(pauseFrame, 0, 0);
+      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(0, 0, 240, 160);
+      
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 22px 'Courier New'"; ctx.textAlign = "center"; ctx.fillText("PAUSE", 120, 70);
+      ctx.font = "bold 9px 'Courier New'";
+      ctx.fillText("START : RESUME", 120, 100);
+      ctx.fillText("SELECT : BACK TO TITLE", 120, 114);
+      if (confirmTitle) {
+        ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(0, 0, 240, 160);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(30, 48, 180, 66);
+        ctx.strokeStyle = "#34d399"; ctx.lineWidth = 2; ctx.strokeRect(30, 48, 180, 66);
+        ctx.textAlign = "center"; ctx.font = "bold 12px 'Courier New'";
+        ctx.fillStyle = "#ffffff"; ctx.fillText("RETURN TO TITLE?", 120, 74);
+        ctx.fillStyle = "#6ee7b7"; ctx.fillText("A : YES", 78, 100);
+        ctx.fillStyle = "#fca5a5"; ctx.fillText("B : NO", 162, 100);
+      }
+      ctx.textAlign = "left";
+    }
+
+    function answerTitleConfirm(yes) {
+      if (!confirmTitle) return;
+      confirmTitle = false;
+      if (yes) { returnToTitle(); } else { drawPauseScreen(); }   // NOならポーズ画面に戻る
+    }
+    // ⏸️ 課金したあとの「タップ待ち（READY?）」：ウォレットの画面から、ゲームの画面へ、キー入力を戻すため。BGMも、このタップで始まる
+    //    表示は、ゲームボーイの画面（キャンバス）の中だけに描く
+    let readyPending = false, readyMode = "NORMAL", readyShownAt = 0, readyFrame = 0;
+    function readyLoop() { if (!readyPending) return; readyFrame++; drawReadyScreen(); requestAnimationFrame(readyLoop); }
+    function showReadyScreen(mode) {
+      readyMode = mode; readyPending = true; readyShownAt = Date.now(); readyFrame = 0;
+      try { window.focus(); } catch (e) {}
+      const so = document.getElementById("setupOverlay"); if (so) so.style.display = "none";   // タイトル画面を閉じて、ゲームの画面を見せる
+      readyLoop();
+    }
+    function startFromReady() {
+      if (!readyPending || Date.now() - readyShownAt < 400) return;   // 表示した直後の、うっかりタップでは始めない
+      readyPending = false;
+      try { unlockAudio(); } catch (e) {}
+      initAudioAndStart(readyMode);
+    }
+    window.addEventListener("pointerup", function(e) { if (readyPending) { e.preventDefault(); startFromReady(); } }, true);   // 画面のどこをタップしても始まる
+    window.addEventListener("keydown", function(e) {   // キーボードのSPACE / ENTERでも始まる。READYの間は、ほかのキーを無効にする
+      if (!readyPending) return;
+      e.stopImmediatePropagation();
+      if (e.repeat) { e.preventDefault(); return; }   // 押しっぱなしでは始まらない
+      if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); startFromReady(); }
+    }, true);
+    // 🪙 「NOW SAVING SCORE...」の右側で、コインをくるくる回す
+    let savingAnimTimer = null;
+    let savingAnimStep = 0;
+    let savingAnimBackup = null;
+    // 🖼️ 「保存中」の文字を出す前の、画面下部(y=106〜)の元の絵を保存しておく。
+    //    保存完了時に、黒い帯を重ねず、これに戻して「NOW SAVING SCORE...」を消すために使う
+    let savingAreaBackup = null;
+    function captureSavingArea() {
+      savingAreaBackup = ctx.getImageData(0, 106, 240, 54);
+    }
+    const SAVING_ANIM_X = 172, SAVING_ANIM_Y = 100, SAVING_ANIM_W = 40, SAVING_ANIM_H = 30;
+
+    function startSavingAnimation() {
+      savingAnimStep = 0;
+      // キャラクターを描く場所の「元の背景」を保存しておく(消すときに重ね塗りせず、これに戻す)
+      savingAnimBackup = ctx.getImageData(SAVING_ANIM_X, SAVING_ANIM_Y, SAVING_ANIM_W, SAVING_ANIM_H);
+      if (savingAnimTimer) clearInterval(savingAnimTimer);
+      savingAnimTimer = setInterval(function() {
+        if (!isSaving) {
+          stopSavingAnimation();
+          return;
+        }
+        savingAnimStep += 3;
+        ctx.save();
+        // 前のフレームのキャラクターを消す(重ね塗りではなく、元の背景に戻す)
+        if (savingAnimBackup) {
+          ctx.putImageData(savingAnimBackup, SAVING_ANIM_X, SAVING_ANIM_Y);
+        }
+        ctx.translate(184, 113);
+        drawSpinCoin(savingAnimStep);
+        ctx.restore();
+      }, 120);
+    }
+
+    function stopSavingAnimation() {
+      if (savingAnimTimer) {
+        clearInterval(savingAnimTimer);
+        savingAnimTimer = null;
+      }
+    }
+
+    function sendScoreToGAS(tId, sc, mode, wallet, retriesLeft) {
+      isSaving = true;
+
+      // 🕐 ゲーム開始直後の一瞬など、sessionTokenがまだ届いていない場合は
+      // 少し待ってから再試行する（最大5秒 = 100ms × 50回。Val Town経由で
+      // 往復が1段階増えた分、以前より長めに待つ）
+      if (!sessionToken && retriesLeft === undefined) retriesLeft = 50;
+      if (!sessionToken && retriesLeft > 0) {
+        setTimeout(function() {
+          sendScoreToGAS(tId, sc, mode, wallet, retriesLeft - 1);
+        }, 100);
+        return;
+      }
+
+      // 🎁 ウォレットアドレス付き＝クリア報酬のクレーム。それ以外は通常のスコア保存
+      var isClaim = !!wallet;
+
+      // 🛟 保険：22秒たっても応答が返ってこなければ、強制的にフリーズを解除する
+      var safetyTimer = setTimeout(function() {
+        if (isSaving) {
+          console.warn("[DEBUG] 22秒タイムアウトで強制解除。使用したtoken:", sessionToken, new Date().toISOString());
+          finishScoreSave();
+        }
+      }, 22000);
+
+      console.log("[DEBUG] submitScoreFromGame リクエスト送信。使用するtoken:", sessionToken, new Date().toISOString());
+
+      callGasApi("submitScoreFromGame", {
+        playerId: tId,
+        twitterId: tId,   // 古いGASとも通じるよう、同じ値を両方の名前で送る
+        score: sc,
+        mode: mode,
+        walletAddress: wallet,
+        sessionToken: sessionToken
+      }).then(function(response){
+        clearTimeout(safetyTimer);
+        console.log("[DEBUG] submitScoreFromGame 応答受信:", JSON.stringify(response), new Date().toISOString());
+        if (response && response.status === "error") {
+          if (isClaim) {
+            alert("⚠️ 報酬の送信に失敗した可能性があります。\n詳細: " + response.message + "\n※届いていない場合はお知らせください。");
+          } else {
+            // サーバーが書き込み前に弾いた場合(セッション無効など)は、スコアが保存されていない。
+            // OKを押させるポップアップは出さず、画面下に小さく知らせるだけにする
+            console.warn("[DEBUG] 通常保存でサーバーエラー:", response.message);
+            finishScoreSave();
+            showSaveNotice();
+            return;
+          }
+        }
+        finishScoreSave();
+      }).catch(function(error){
+        clearTimeout(safetyTimer);
+        console.error("[DEBUG] submitScoreFromGame 通信失敗:", error, new Date().toISOString());
+        if (isClaim) {
+          // 報酬クレームの通信失敗は、黙って進めると「届いた」と誤解されるので必ず知らせる
+          alert("⚠️ 通信エラーが発生しました。\n詳細: " + (error && error.message ? error.message : error) + "\n※報酬の送信を確認できませんでした。届いていない場合はお知らせください。");
+        }
+        // 通常のゲームオーバー時は、ポップアップは出さず、画面下に小さく知らせるだけで次へ進む
+        finishScoreSave();
+        if (!isClaim) showSaveNotice();
+      });
+    }
+
+    // 📢 保存に失敗した可能性があるとき、ゲーム画面の下部に白文字で小さく知らせる
+    //    (OKボタンを押させない。すぐ次のプレイに進めるようにするため)
+    function showSaveNotice() {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ccc";
+      ctx.font = "bold 8px 'Courier New'";
+      ctx.fillText("SCORE MAY NOT BE SAVED", 120, 147);
+      ctx.fillText("TRY SWITCHING WI-FI / MOBILE DATA", 120, 156);
+      ctx.restore();
+    }
+
+    function finishScoreSave() {
+      isSaving = false; 
+      isClaiming = false;
+      stopSavingAnimation();
+      // 歩くキャラクターと「NOW SAVING SCORE...」を消して、元の絵に戻す(黒い帯は使わない)
+      if (savingAnimBackup) {
+        ctx.putImageData(savingAnimBackup, SAVING_ANIM_X, SAVING_ANIM_Y);
+      }
+      if (savingAreaBackup) {
+        ctx.putImageData(savingAreaBackup, 0, 106);
+        savingAreaBackup = null;
+      }
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ccc"; ctx.font = "bold 10px 'Courier New'";
+      ctx.fillText("A / SPACE : REPLAY", 120, 118);
+      ctx.fillText("SELECT    : RETURN TO TITLE", 120, 133);
+      ctx.restore();
+    }
+
+    function resizeGame() {
+      const wrapper = document.getElementById("gameWrapper");
+      if (!wrapper) return;
+      const scale = Math.min(window.innerWidth / 340, window.innerHeight / 680);
+      wrapper.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    }
+    window.addEventListener("resize", resizeGame);
+    function initializeEvents() {
+      // 🔥 ページを開いた瞬間に、GASを軽く1回呼んで「起こして」おく
+      //    (GASはしばらく使われないと次のリクエストが遅くなることがあるため、
+      //     実際にプレイが始まる前の、ユーザー名入力中などの時間で先に温めておく)
+      callGasApi("startSession").catch(function() {
+        // 結果は使わない(実際のプレイ開始時に、resetGame()側で改めて取得し直すため)
+      });
+
+      resizeGame();
+
+      function attachStartBtn(btnId, modeStr) {
+        const btn = document.getElementById(btnId);
+        if(!btn) return;
+        const press = function(e) {
+          e.preventDefault();
+          if (startPressed) return;
+          startPressed = true;
+          btn.classList.remove("pressed"); void btn.offsetWidth; btn.classList.add("pressed");  // ボタンが押された演出
+          playBoing();   // 「ぴょいん！」
+          unlockAudio();   // 音の許可だけ取っておく（指を離した瞬間の操作の中で）。BGMは、支払いが済んでゲーム本編が始まってから
+          Promise.resolve(purchaseItems()).then(function(ok) {   // 選んだアイテムがあれば、先に$GANJAをバーンして支払う
+            if (!ok) { startPressed = false; btn.classList.remove("pressed"); return; }
+            if (BILLING_ENABLED && selectedItemIds().length) { showReadyScreen(modeStr); return; }   // 課金したとき：1回タップするまで始めない
+            setTimeout(function() { initAudioAndStart(modeStr); }, 380);   // FREE PLAY：すぐ始める
+          });
+        };
+        btn.addEventListener("click", press);
+        btn.addEventListener("touchend", press, {passive: false});
+      }
+
+      attachStartBtn("btnNormal", "NORMAL");
+      const btnBack = document.getElementById("btnBackSelect");
+      if (btnBack) {
+        const goBack = function(e) { e.preventDefault(); stopBgmAndClose(); window.location.href = "../"; };
+        btnBack.addEventListener("click", goBack);
+        btnBack.addEventListener("touchstart", goBack, {passive: false});
+      }
+      preloadBgm(); // タイトル画面は無音。音楽ファイルだけ先に読み込んでおく
+      loadTitleBoard();
+
+      const dpad = document.getElementById("dpadControl");
+      if (dpad) {
+        dpad.addEventListener("mousedown", handleDpadClick);
+        dpad.addEventListener("touchstart", function(e){ e.preventDefault(); handleDpadClick(e); }, {passive: false});
+      }
+
+      // 🎯 ボタン周りの判定エリアのイベント登録（A/Bどこを押してもジャンプ）
+      // 確認中は、AボタンがYES、BボタンがNO（確認中でなければ、これまでどおりジャンプ）
+      [["btnA", true], ["btnB", false]].forEach(function(pr) {
+        const el = document.getElementById(pr[0]);
+        if (!el) return;
+        const h = function(e) { if (!confirmTitle) return; e.preventDefault(); e.stopPropagation(); answerTitleConfirm(pr[1]); };
+        el.addEventListener("mousedown", h); el.addEventListener("touchstart", h, {passive: false});
+      });
+      const btnArea = document.getElementById("btnArea");
+      if (btnArea) {
+        btnArea.addEventListener("mousedown", function(e) {
+          e.preventDefault();
+          triggerJump();
+        });
+        btnArea.addEventListener("touchstart", function(e) {
+          e.preventDefault();
+          triggerJump();
+        }, {passive: false});
+      }
+
+      const selectBtn = document.getElementById("btnSelect");
+      if (selectBtn) { selectBtn.addEventListener("click", showLeaderboardScreen); selectBtn.addEventListener("touchstart", function(e){ e.preventDefault(); showLeaderboardScreen(); }, {passive: false}); }
+
+      const startBtn = document.getElementById("btnStart");
+      if (startBtn) { startBtn.addEventListener("click", togglePause); startBtn.addEventListener("touchstart", function(e){ e.preventDefault(); togglePause(); }, {passive: false}); }
+
+      const btnMusicToggle = document.getElementById("btnMusicToggle");
+      if (btnMusicToggle) {
+        btnMusicToggle.addEventListener("click", function(e) {
+          isMusicOn = !isMusicOn;
+          this.innerText = isMusicOn ? "🎵 ON" : "🎵 OFF";
+          this.classList.toggle("is-on", isMusicOn);
+          
+          if (isMusicOn) { startBgm(); } else { stopBgm(); }
+          this.blur();
+        });
+      }
+
+    }
+
+    if (document.getElementById("btnNormal")) {
+      initializeEvents();
+    } else {
+      window.addEventListener('DOMContentLoaded', initializeEvents);
+      window.addEventListener('load', initializeEvents);
+    }
+
+    window.addEventListener("keydown", function(e) {
+      if (e.target && e.target.id === 'xInput') return;   // X ID入力中は、ゲームのキー操作を無効にする
+      // 🔒 押しっぱなしのキー（自動リピート）では、何も起きない
+      if (e.repeat && ["Space", "ArrowUp", "Enter", "KeyA", "KeyZ", "KeyB", "KeyX", "KeyM", "Backspace"].indexOf(e.code) >= 0) { e.preventDefault(); return; }
+      if (confirmTitle) {
+        e.preventDefault();
+        if (e.code === "KeyA" || e.code === "KeyZ") answerTitleConfirm(true);
+        else if (e.code === "KeyB" || e.code === "KeyX" || e.code === "Escape") answerTitleConfirm(false);
+        return;
+      }
+      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyA" || e.code === "KeyZ") { e.preventDefault(); padPress(); }
+      if (e.code === "Enter") togglePause();
+      if (e.code === "KeyM" || e.code === "Backspace") showLeaderboardScreen();
+    });
+
+  </script>
+</body>
+</html>
