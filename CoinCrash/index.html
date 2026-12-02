@@ -521,10 +521,10 @@
     }
     // 🪙 タイトル画面用：7色のコインが横にずらっと並んで、それぞれくるくる回る
     function drawTitleCoins(g, tick) {
-      g.clearRect(0, 0, 200, 50); g.imageSmoothingEnabled = false;
+      g.clearRect(0, 0, 200, 50); g.imageSmoothingEnabled = true;
       for (let i = 0; i < 7; i++) {
-        const k = Math.cos(tick * 0.07 + i * 0.55), w = Math.max(4, Math.round(Math.abs(k) * 24));
-        g.drawImage(sprCoin[i], 1 + i * 29 + (24 - w) / 2, 13, w, 24);
+        const k = Math.cos(tick * 0.07 + i * 0.55), w = Math.max(4, Math.round(Math.abs(k) * 26));
+        g.drawImage(sprCoin[i], 2 + i * 28 + (26 - w) / 2, 12, w, 26);
       }
     }
     (function() {
@@ -858,13 +858,14 @@
     //   Copyright (c) 2015 Rembound https://github.com/rembound/
     //   Copyright (c) 2025 Alexander Bazhanov https://github.com/bazhanius  (MIT License)
     // =====================================================================
-    const COLS = 11, ROWS = 5, T = 21, BX = 4, BY = 2;   // 盤面：横11×縦5、1マス21px（画面は240×160のまま。上が盤面、下がHUDの帯）
+    const COLS = 9, ROWS = 5, T = 26, BX = 3, BY = 1;   // 盤面：横9×縦5、1マス26px（画面は240×160のまま。上が盤面、下がHUDの帯）
     const JOKER = 7, GRAV = 90, TAU = Math.PI * 2;
+    const BASE_TIME = 90;   // ⏱ 制限時間（秒）
     let TIME_RECOVER_DIV = 12, TIME_DECAY_DIV = 3000;     // ⏱ 点が入ると「点÷この数」秒だけ時間が回復する／点が高いほど、時間の減りが速くなる（元のゲームは 3 と 3000。3だと、遊ぶ人が上手いほど延々と終わらないため、約60秒で終わるよう12にした）
     const BOOST_TH = [500, 250, 125];                     // 同色消し／周囲爆破／ジョーカー：何点ごとに1回貯まるか
     const BOOST_NAME = ["COLOR BLAST", "AREA BLAST", "JOKER"];
-    const ZOOM_BTN = { x: 203, y: 113, w: 34, h: 44 };
-    const ICONS = [{ x: 98, y: 113, w: 30, h: 30 }, { x: 132, y: 113, w: 30, h: 30 }, { x: 166, y: 113, w: 30, h: 30 }];
+    const ZOOM_BTN = { x: 198, y: 135, w: 39, h: 23 };
+    const ICONS = [{ x: 100, y: 135, w: 28, h: 20 }, { x: 132, y: 135, w: 28, h: 20 }, { x: 164, y: 135, w: 28, h: 20 }];
     // コイン7色：ゴールド／シルバー／ブロンズ／青／薄紫／黄緑／ピンク（mark＝中央の葉っぱの色）
     const COIN_COLORS = [
       { base: "#ffd700", dark: "#b8860b", light: "#fff3a0", mark: "#10b981" },
@@ -892,52 +893,52 @@
 
     // ---------- 🎨 ドット絵（先に1回だけ描いておく） ----------
     function makeSprite(w, h, fn) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; fn(cv.getContext("2d")); return cv; }
-    // 🎨 ドット絵：14×14で1ドットずつ描いて、1.5倍（21px）に拡大する（GCRに近い、少し粗い見た目にするため）
-    const ART = 14;
-    function eachDisc(n, r, fn) { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2); if (d <= r) fn(x, y, d); } }
-    function paintLeaf(g, color) {   // GCRのコインと同じ、葉っぱのマーク
-      g.fillStyle = color; g.fillRect(6, 3, 2, 8); g.fillRect(3, 5, 8, 2); g.fillRect(4, 3, 1, 1); g.fillRect(9, 3, 1, 1); g.fillRect(4, 8, 1, 1); g.fillRect(9, 8, 1, 1);
+    // 🪙 コインの絵：GCRのコインと同じ（金属の厚み＋縁取り＋葉っぱのマーク）。艶はつけない
+    function paintLeaf(g, color) {
+      g.save(); g.translate(T / 2, T / 2); g.scale(1.22, 1.22); g.fillStyle = color;
+      g.fillRect(-1, -6, 2, 12); g.fillRect(-5, -2, 10, 2); g.fillRect(-4, -4, 2, 2); g.fillRect(2, -4, 2, 2); g.fillRect(-3, 2, 2, 2); g.fillRect(1, 2, 2, 2);
+      g.restore();
     }
     const sprCoin = COIN_COLORS.map(function(col) {
-      return makeSprite(ART, ART, function(g) {
-        eachDisc(ART, 7, function(x, y, d) { g.fillStyle = d > 5.9 ? col.dark : col.base; g.fillRect(x, y, 1, 1); });
-        g.fillStyle = col.light; g.fillRect(3, 3, 2, 1); g.fillRect(3, 4, 1, 1);   // つや
+      return makeSprite(T, T, function(g) {
+        const cx = T / 2, cy = T / 2, R = 11;
+        g.fillStyle = col.dark; g.beginPath(); g.arc(cx, cy + 1.2, R, 0, TAU); g.fill();   // 厚み
+        g.fillStyle = col.base; g.beginPath(); g.arc(cx, cy - 0.2, R, 0, TAU); g.fill();
+        g.strokeStyle = col.dark; g.lineWidth = 1.2; g.stroke();
         paintLeaf(g, col.mark);
       });
     });
-    function paintJoker(g, n, r) {   // 7色のコインを、ピザのように7等分
-      eachDisc(n, r, function(x, y, d) {
-        if (d > r - 1.1) { g.fillStyle = "#3a3a3a"; }
-        else { let a = Math.atan2(x + 0.5 - n / 2, -(y + 0.5 - n / 2)); if (a < 0) a += TAU; g.fillStyle = COIN_COLORS[Math.min(6, Math.floor(a / (TAU / 7)))].base; }
-        g.fillRect(x, y, 1, 1);
-      });
-      g.fillStyle = "#ffffff"; g.fillRect(n / 2 - 1, n / 2 - 1, 2, 2);
+    function paintJoker(g, cx, cy, r) {   // 7色のコインを、ピザのように7等分
+      for (let i = 0; i < 7; i++) {
+        g.fillStyle = COIN_COLORS[i].base; g.beginPath(); g.moveTo(cx, cy);
+        g.arc(cx, cy, r, -Math.PI / 2 + i * TAU / 7, -Math.PI / 2 + (i + 1) * TAU / 7); g.closePath(); g.fill();
+      }
+      g.strokeStyle = "#3a3a3a"; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
+      g.fillStyle = "#ffffff"; g.beginPath(); g.arc(cx, cy, 2.2, 0, TAU); g.fill();
     }
-    const sprJoker = makeSprite(ART, ART, function(g) { paintJoker(g, ART, 7); });
-    function inPoly(px, py, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { if (((pts[i][1] > py) !== (pts[j][1] > py)) && (px < (pts[j][0] - pts[i][0]) * (py - pts[i][1]) / (pts[j][1] - pts[i][1]) + pts[i][0])) c = !c; } return c; }
+    const sprJoker = makeSprite(T, T, function(g) { paintJoker(g, T / 2, T / 2, 11); });
     const sprIcon = [
-      makeSprite(20, 20, function(g) {   // 同色を全部消す＝GCRのダイヤ
-        const P = [[10, 1], [17, 8], [14, 18], [6, 18], [3, 8]];
-        for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) {
-          if (!inPoly(x + 0.5, y + 0.5, P)) continue;
-          const edge = !inPoly(x - 0.5, y + 0.5, P) || !inPoly(x + 1.5, y + 0.5, P) || !inPoly(x + 0.5, y - 0.5, P) || !inPoly(x + 0.5, y + 1.5, P);
-          g.fillStyle = edge ? "#ffffff" : "#00FFFF"; g.fillRect(x, y, 1, 1);
-        }
-        g.fillStyle = "#ffffff"; g.fillRect(8, 5, 4, 3);
+      makeSprite(18, 18, function(g) {   // 同色を全部消す＝GCRのダイヤ
+        g.translate(9, 9.5); g.scale(0.95, 0.95);
+        g.fillStyle = "#00FFFF"; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, -2); g.lineTo(4, 8); g.lineTo(-4, 8); g.lineTo(-7, -2); g.closePath(); g.fill();
+        g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.stroke(); g.fillStyle = "#ffffff"; g.fillRect(-2, -5, 4, 3);
       }),
-      makeSprite(20, 20, function(g) {   // 周囲を爆破＝GCRのニトロ
-        g.fillStyle = "#d1d5db"; g.fillRect(9, 0, 2, 2); g.fillStyle = "#6b7280"; g.fillRect(6, 2, 8, 3);
-        g.fillStyle = "#16a34a"; g.fillRect(4, 5, 12, 14); g.fillStyle = "#4ade80"; g.fillRect(5, 6, 2, 11); g.fillStyle = "#14532d"; g.fillRect(4, 11, 12, 2);
+      makeSprite(18, 18, function(g) {   // 周囲を爆破＝GCRのニトロ
+        g.translate(9, 9.5); g.scale(0.6, 0.6);
+        g.fillStyle = "#16a34a"; g.fillRect(-8, -7, 16, 19); g.fillStyle = "#4ade80"; g.fillRect(-6, -6, 4, 15);
+        g.fillStyle = "#14532d"; g.fillRect(-8, 1, 16, 3); g.fillStyle = "#6b7280"; g.fillRect(-6, -11, 12, 5); g.fillStyle = "#d1d5db"; g.fillRect(-2, -15, 4, 4);
       }),
-      makeSprite(20, 20, function(g) {   // ジョーカー＝絵の具のパレット（元のゲームと同じ絵）
-        const hole = { x: 14.5, y: 13, r: 2.4 };
-        for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) {
-          const dx = (x + 0.5 - 10) / 9.4, dy = (y + 0.5 - 10) / 8, d = dx * dx + dy * dy;
-          if (d > 1) continue;
-          if (Math.hypot(x + 0.5 - hole.x, y + 0.5 - hole.y) <= hole.r) continue;   // 親指の穴
-          g.fillStyle = d > 0.72 ? "#7a4a1e" : "#f0d9a8"; g.fillRect(x, y, 1, 1);
-        }
-        [[5, 9, 6], [7, 5, 0], [11, 4, 3], [15, 6, 5], [5, 13, 4]].forEach(function(p) { g.fillStyle = COIN_COLORS[p[2]].base; g.fillRect(p[0], p[1], 3, 3); g.fillStyle = COIN_COLORS[p[2]].dark; g.fillRect(p[0], p[1] + 3, 3, 1); });
+      makeSprite(18, 18, function(g) {   // ジョーカー＝道化師（ジョーカー）の顔
+        function horn(pts, col) { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); g.strokeStyle = "#2a1a10"; g.lineWidth = 0.8; g.stroke(); }
+        horn([[3.5, 9], [1.2, 3.5], [7, 7]], "#e11d48");      // 左の角（赤）
+        horn([[14.5, 9], [16.8, 3.5], [11, 7]], "#2563eb");   // 右の角（青）
+        horn([[6, 8], [9, 1.2], [12, 8]], "#fbbf24");         // 真ん中の角（黄）
+        g.fillStyle = "#fde047"; g.strokeStyle = "#2a1a10"; g.lineWidth = 0.7;
+        [[1.2, 3.5], [16.8, 3.5], [9, 1.2]].forEach(function(p) { g.beginPath(); g.arc(p[0], p[1], 1.4, 0, TAU); g.fill(); g.stroke(); });   // 先端の鈴
+        g.fillStyle = "#fde7c8"; g.beginPath(); g.arc(9, 12, 5, 0, TAU); g.fill(); g.strokeStyle = "#2a1a10"; g.lineWidth = 0.9; g.stroke();   // 顔
+        g.fillStyle = "#e11d48"; g.fillRect(4.6, 12.6, 1.6, 1.2); g.fillRect(11.8, 12.6, 1.6, 1.2);   // ほお
+        g.fillStyle = "#1f1209"; g.fillRect(6.8, 10.6, 1.3, 1.6); g.fillRect(9.9, 10.6, 1.3, 1.6);    // 目
+        g.strokeStyle = "#7f1d1d"; g.lineWidth = 0.9; g.beginPath(); g.arc(9, 12.6, 2.2, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();   // 笑った口
       })
     ];
     function drawItemRoulette(cv) {   // 🎰 ルーレット
@@ -949,8 +950,8 @@
       c.fillStyle = "#f8fafc"; c.beginPath(); c.moveTo(16, 8); c.lineTo(12, 1); c.lineTo(20, 1); c.closePath(); c.fill();
       c.strokeStyle = "#111827"; c.stroke();
     }
-    function drawItemHourglass(cv) {   // ⏳ 砂時計＋上向きの矢印
-      const c = cv.getContext("2d"); c.clearRect(0, 0, 32, 32);
+    function drawItemHourglass(cv) {   // ⏳ 砂時計＋上向きの矢印（縦を5%短くしてある）
+      const c = cv.getContext("2d"); c.clearRect(0, 0, 32, 32); c.translate(0, 16); c.scale(1, 0.95); c.translate(0, -16);
       c.fillStyle = "#92400e"; c.fillRect(5, 3, 16, 3); c.fillRect(5, 27, 16, 3);
       c.fillStyle = "#e0f2fe"; c.beginPath(); c.moveTo(7, 6); c.lineTo(19, 6); c.lineTo(15, 16); c.lineTo(19, 27); c.lineTo(7, 27); c.lineTo(11, 16); c.closePath(); c.fill();
       c.fillStyle = "#fbbf24"; c.beginPath(); c.moveTo(11, 10); c.lineTo(15, 10); c.lineTo(13, 15); c.closePath(); c.fill(); c.fillRect(9, 24, 8, 3); c.fillRect(11, 21, 4, 3);
@@ -978,9 +979,18 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
     }
+    function getNoise(c) { if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; }
+    function sweep(dur, vol, f0, f1, delay, q) {   // 周波数が駆け上がるノイズ（「シャーッ」）
+      const c = sfxReady(); if (!c) return;
+      const t = c.currentTime + (delay || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = getNoise(c); f.type = "bandpass"; f.Q.value = q || 2;
+      f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.04);
+      s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t + dur + 0.06);
+    }
     function nz(dur, vol, freq, delay, kind) {
       const c = sfxReady(); if (!c) return;
-      if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      getNoise(c);
       const t = c.currentTime + (delay || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       s.buffer = noiseBuf; f.type = kind || "highpass"; f.frequency.value = freq;
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -1008,7 +1018,11 @@
     function sfxSelect() { tn("square", 900, 1350, 0.05, 0.06); }
     function sfxSwap() { tn("sine", 380, 720, 0.09, 0.1); nz(0.07, 0.04, 2500, 0); }
     function sfxNo() { tn("square", 200, 130, 0.12, 0.08); }
-    function sfxCharge() { [988, 1319, 1760].forEach(function(f, i) { tn("triangle", f, f, 0.16, 0.08, i * 0.06); }); }
+    function sfxCharge() {   // 「シャキーン！」：刀を抜くような、駆け上がる金属音＋長く響く余韻
+      sweep(0.15, 0.3, 2500, 11000, 0, 2.5); nz(0.04, 0.22, 7500, 0.14);
+      tn("sine", 2400, 2637, 0.07, 0.07, 0.12); tn("sine", 2637, 2637, 0.75, 0.075, 0.14); tn("sine", 3951, 3951, 0.55, 0.05, 0.14);
+      tn("sine", 5274, 5274, 0.45, 0.035, 0.14); tn("triangle", 7902, 7902, 0.28, 0.022, 0.15);
+    }
     function sfxDiamond() { tn("sine", 1500, 4200, 0.28, 0.1); nz(0.25, 0.18, 5200, 0); [2093, 2637, 3136, 4186].forEach(function(f, i) { tn("sine", f, f, 0.2, 0.06, 0.05 + i * 0.05); }); }
     function sfxNitro() { nz(0.45, 0.4, 700, 0, "lowpass"); tn("sine", 150, 36, 0.38, 0.5); tn("sawtooth", 320, 60, 0.3, 0.1); nz(0.15, 0.15, 4000, 0); }
     function sfxJoker() { [523, 659, 784, 988, 1175, 1397, 1760].forEach(function(f, i) { tn("triangle", f, f, 0.22, 0.09, i * 0.045); tn("sine", f * 2, f * 2, 0.16, 0.04, i * 0.045); }); }
@@ -1230,34 +1244,34 @@
       sparks.forEach(function(p) { ctx.globalAlpha = Math.min(1, p.life * 3); ctx.fillStyle = p.col; ctx.fillRect(p.x - 1, p.y - 1, 2, 2); }); ctx.globalAlpha = 1;
       texts.forEach(function(q) { ctx.globalAlpha = Math.min(1, q.life * 2.5); shadowTxt(q.s, q.x, q.y + 3, 10, "#ffffff", "center"); }); ctx.globalAlpha = 1;
       drawPanel();
-      if (msg && phase !== "intro" && !timeUp) { ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(BX, 49, COLS * T, 15); shadowTxt(msg, 120, 60, 10, "#fff3a0", "center"); }   // 「COMBO x2!」などは、盤面の真ん中に出す
+      if (msg && phase !== "intro" && !timeUp) { ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(BX, 58, COLS * T, 15); shadowTxt(msg, 120, 69, 10, "#fff3a0", "center"); }   // 「COMBO x2!」などは、盤面の真ん中に出す
       if (phase === "intro") {
         ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(BX, BY, COLS * T, ROWS * T);
-        if (phaseT < 0.8) { if (Math.floor(phaseT / 0.2) % 2 === 0) shadowTxt("READY", 120, 61, 16, "#ffffff", "center"); }
-        else shadowTxt("GO!", 120, 64, 22, "#ffd700", "center");
-      } else if (timeUp && phase !== "ready" && phase !== "over") shadowTxt("TIME UP!", 120, 61, 16, "#ff6b6b", "center");
+        if (phaseT < 0.8) { if (Math.floor(phaseT / 0.2) % 2 === 0) shadowTxt("READY", 120, 72, 16, "#ffffff", "center"); }
+        else shadowTxt("GO!", 120, 74, 22, "#ffd700", "center");
+      } else if (timeUp && phase !== "ready" && phase !== "over") shadowTxt("TIME UP!", 120, 72, 16, "#ff6b6b", "center");
       ctx.textAlign = "left";
     }
-    function drawPanel() {   // 下の帯：左＝SCORE/BEST/TIME、中央＝ブースター3つ、右＝ZOOM
-      ctx.fillStyle = "#7d8760"; ctx.fillRect(0, 110, 240, 50); ctx.fillStyle = "#3f4a2c"; ctx.fillRect(0, 109, 240, 2);
-      txt("SCORE", 4, 121, 8, "#3a4228"); txt(String(score), 4, 136, 13, "#1f2615");
-      txt("BEST", 92, 121, 8, "#3a4228", "right"); txt(String(Math.max(bestScore, score)), 92, 136, 11, "#1f2615", "right");
-      txt("TIME", 4, 148, 8, "#3a4228"); txt(String(Math.ceil(timeLeft)), 92, 148, 9, timeLeft <= 10 ? "#c0261c" : "#1f2615", "right");
+    function drawPanel() {   // 下の帯：左＝SCORE/TIME、中央＝ブースター3つ、右＝ZOOM
+      ctx.fillStyle = "#7d8760"; ctx.fillRect(0, 133, 240, 27); ctx.fillStyle = "#3f4a2c"; ctx.fillRect(0, 133, 240, 1);
+      txt("SCORE", 3, 143, 7, "#3a4228"); txt(String(score), 27, 144, 11, "#1f2615");
+      txt("TIME", 3, 155, 7, "#3a4228");
       const ratio = Math.max(0, timeLeft / timeMax);
-      ctx.fillStyle = "#3a4228"; ctx.fillRect(4, 151, 88, 7);
-      ctx.fillStyle = ratio > 0.33 ? "#4fb04f" : (ratio > 0.15 ? "#e0b020" : "#d9362b"); ctx.fillRect(5, 152, Math.round(86 * ratio), 5);
+      ctx.fillStyle = "#3a4228"; ctx.fillRect(24, 149, 52, 7);
+      ctx.fillStyle = ratio > 0.33 ? "#4fb04f" : (ratio > 0.15 ? "#e0b020" : "#d9362b"); ctx.fillRect(25, 150, Math.round(50 * ratio), 5);
+      txt(String(Math.ceil(timeLeft)), 80, 156, 9, timeLeft <= 10 ? "#c0261c" : "#1f2615");
       for (let i = 0; i < 3; i++) {
         const b = ICONS[i], a = avail(i);
         ctx.fillStyle = a > 0 ? "#2b3320" : "#56613f"; ctx.fillRect(b.x, b.y, b.w, b.h);
         ctx.strokeStyle = (armed === i) ? "#ffffff" : (a > 0 ? "#ffd700" : "#2b3320"); ctx.lineWidth = armed === i ? 2 : 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-        ctx.globalAlpha = a > 0 ? 1 : 0.35; ctx.drawImage(sprIcon[i], b.x, b.y, b.w, b.h); ctx.globalAlpha = 1;
-        ctx.fillStyle = "#2b3320"; ctx.fillRect(b.x, b.y + 33, b.w, 6); ctx.fillStyle = "#ffd700"; ctx.fillRect(b.x + 1, b.y + 34, Math.round((b.w - 2) * gauge(i)), 4);
-        if (a > 0) { ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(b.x + b.w - 4, b.y + 4, 6, 0, TAU); ctx.fill(); txt(String(a), b.x + b.w - 4, b.y + 7, 8, "#ffffff", "center"); }
+        ctx.globalAlpha = a > 0 ? 1 : 0.35; ctx.drawImage(sprIcon[i], b.x + 5, b.y + 1, 18, 18); ctx.globalAlpha = 1;
+        ctx.fillStyle = "#2b3320"; ctx.fillRect(b.x, b.y + 21, b.w, 4); ctx.fillStyle = "#ffd700"; ctx.fillRect(b.x + 1, b.y + 22, Math.round((b.w - 2) * gauge(i)), 2);
+        if (a > 0) { ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(b.x + b.w - 3, b.y + 3, 5.5, 0, TAU); ctx.fill(); txt(String(a), b.x + b.w - 3, b.y + 6, 8, "#ffffff", "center"); }
       }
       const z = ZOOM_BTN; ctx.fillStyle = zoomOn ? "#ffd700" : "#2b3320"; ctx.fillRect(z.x, z.y, z.w, z.h);
       const zc = zoomOn ? "#2b3320" : "#ffd700";
-      if (zoomOn) { txt("ZOOM", z.x + z.w / 2, z.y + 21, 8, zc, "center"); txt("OUT", z.x + z.w / 2, z.y + 32, 8, zc, "center"); }
-      else txt("ZOOM", z.x + z.w / 2, z.y + 26, 8, zc, "center");
+      if (zoomOn) { txt("ZOOM", z.x + z.w / 2, z.y + 10, 8, zc, "center"); txt("OUT", z.x + z.w / 2, z.y + 20, 8, zc, "center"); }
+      else txt("ZOOM", z.x + z.w / 2, z.y + 15, 8, zc, "center");
     }
 
     // ---------- 🖐 操作（タップ／なぞる） ----------
@@ -1318,10 +1332,9 @@
       gameOver = false; isPaused = false; confirmTitle = false; timeUp = false;
       score = 0; combo = 0; used = [0, 0, 0]; bonus = [0, 0, 0]; lastAvail = [0, 0, 0]; armed = -1; sel = null; drag = false; hint = null;
       texts = []; sparks = []; msg = ""; msgT = 0; lastTickSec = 99; introBeep = false; gt = 0; lastTs = null; curSwap = null;
-      timeMax = itemTime ? 90 : 60; timeLeft = timeMax;   // ⏳ 時間ブースト：制限時間1.5倍
+      timeMax = itemTime ? BASE_TIME * 1.5 : BASE_TIME; timeLeft = timeMax;   // ⏳ 時間ブースト：制限時間1.5倍
       chargeMul = itemDrink ? 1.5 : 1;                     // 🧪 ブースタードリンク：ブースターが貯まる速度1.5倍
       if (itemRandom) { const k = Math.floor(Math.random() * 3); bonus[k] = 1; lastAvail[k] = 1; }   // 🎰 ランダムアイテム：開始時にブースター1つ
-      bestScore = parseInt(lsGet("coinCrashBest") || "0", 10) || 0;
       fillBoard(); phase = "intro"; phaseT = 0;
       sessionToken = ""; requestNewSessionToken();
       const sm = document.getElementById("statusMessage"); if (sm) { sm.innerText = ""; sm.style.color = "#333"; }
@@ -1344,8 +1357,6 @@
     function finishPlay() {   // 時間切れ
       gameOver = true; phase = "over"; gameOverAt = Date.now(); isSaving = true; sel = null; armed = -1; drag = false;
       render(); sfxOver();
-      newBestFlag = score > bestScore && score > 0;
-      if (score > bestScore) { bestScore = score; lsSet("coinCrashBest", String(score)); }
       showGameOverUI();
     }
     function showGameOverUI() {
@@ -1354,7 +1365,6 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff"; ctx.font = "bold 20px 'Courier New'"; ctx.fillText("TIME UP!", 120, 60);
       ctx.fillStyle = "#FFD700"; ctx.font = "bold 12px 'Courier New'"; ctx.fillText("YOU SCORED " + score + " POINTS", 120, 82);
-      if (newBestFlag) { ctx.fillStyle = "#00FF00"; ctx.font = "bold 10px 'Courier New'"; ctx.fillText("NEW BEST!", 120, 98); }
       isSaving = true;
       captureSavingArea();
       ctx.font = "bold 10px 'Courier New'"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.fillText("NOW SAVING SCORE...", 108, 122); ctx.textAlign = "left";
