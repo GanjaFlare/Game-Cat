@@ -210,7 +210,9 @@
       text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
     }
       /* 🔍 ZOOM：canvasの中身(240×160)はそのまま、見た目だけを大きくする（共通仕様は崩さない） */
-    #gameCanvas { touch-action: none; display: block; }
+    html, body { touch-action: manipulation; }   /* ダブルタップでの拡大を止める */
+    #gameWrap, #gameCanvas { touch-action: none; }
+    #gameCanvas { display: block; }
     #gameWrap { position: relative; transform-origin: 50% 50%; }
     #gameWrap.zoom { transform: scale(1.36); z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,0.7); }
     /* 🔤 SCORE・TIMEの文字は、ドット絵ではなく、ブラウザの文字で重ねる（スマホで縮小されても、くっきり見える） */
@@ -1048,8 +1050,13 @@
     function sfxOver() { [523, 440, 349, 262].forEach(function(f, i) { tn("square", f, f * 0.98, 0.18, 0.07, i * 0.16); }); }
 
     // ---------- 🧩 盤面のロジック ----------
-    function newTile(t, row) { return { t: t, ry: row, vy: 0, clr: -1, ox: 0, oy: 0, bounce: 0, pop: 1 }; }
-    function tt(c, r) { const t = grid[c][r]; return t ? t.t : -1; }
+    // コイン1枚ごとに状態を持つ：止まっている／落ちている／消えている途中／入れ替え中。
+    // 止まっているコイン同士なら、ほかが落ちていても消えていても、いつでも入れ替えられる（両手で同時にも遊べる）
+    let logicAll = false;   // true の間は、動いているコインも含めて判定する（盤面を作るとき用）
+    let sels = [], drags = {}, swaps = [], lastClearAt = -99, timeUpAt = 0, deadCheckAt = 0;
+    function newTile(t, row) { return { t: t, ry: row, vy: 0, clr: -1, ox: 0, oy: 0, bounce: 0, pop: 1, lock: false }; }
+    function isStable(c, r) { const q = grid[c][r]; return !!q && !q.lock && q.clr < 0 && q.ry >= r - 0.001 && q.pop >= 1; }
+    function tt(c, r) { const q = grid[c][r]; if (!q) return -1; return (logicAll || isStable(c, r)) ? q.t : -1; }   // 止まっているコインだけが、そろいの判定に入る
     function swapT(c1, r1, c2, r2) { const t = grid[c1][r1]; grid[c1][r1] = grid[c2][r2]; grid[c2][r2] = t; }
     function lineRuns(get, n) {   // 一列の中の「3つ以上そろい」を探す。ジョーカーは、どの色にもなれる
       const runs = []; let lastEnd = -1;
@@ -1071,11 +1078,12 @@
       for (let c = 0; c < COLS; c++) lineRuns(function(i) { return tt(c, i); }, ROWS).forEach(function(u) { const cells = []; for (let k = 0; k < u.len; k++) cells.push([c, u.s + k]); out.push(cells); });
       return out;
     }
-    function listMoves() {   // 動かせる手の一覧（隣と入れ替えて、そろうもの）
+    function listMoves() {   // 動かせる手の一覧（止まっている隣同士で入れ替えて、そろうもの）
       const m = [];
       for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
         [[1, 0], [0, 1]].forEach(function(d) {
           const c2 = c + d[0], r2 = r + d[1]; if (c2 >= COLS || r2 >= ROWS) return;
+          if (tt(c, r) < 0 || tt(c2, r2) < 0) return;
           swapT(c, r, c2, r2); const runs = findMatches(); swapT(c, r, c2, r2);
           if (runs.length) m.push({ c1: c, r1: r, c2: c2, r2: r2, len: Math.max.apply(null, runs.map(function(x) { return x.length; })) });
         });
@@ -1083,41 +1091,60 @@
       return m;
     }
     function fillBoard() {   // はじめから3つそろっていない、かつ動かせる手がある盤面を作る
-      let guard = 0;
+      let guard = 0; logicAll = true;
       do {
         for (let c = 0; c < COLS; c++) { grid[c] = []; for (let r = 0; r < ROWS; r++) { const t = newTile(rand7(), r); t.pop = -0.03 * (c + r); grid[c][r] = t; } }
         let g2 = 0, runs;
         while ((runs = findMatches()).length && g2++ < 200) runs.forEach(function(run) { run.forEach(function(p) { grid[p[0]][p[1]].t = rand7(); }); });
       } while ((findMatches().length || !listMoves().length) && guard++ < 500);
+      logicAll = false;
     }
-    function anyJoker() { for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (tt(c, r) === JOKER) return true; return false; }
+    function anyJoker() { for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && q.t === JOKER) return true; } return false; }
+    function boardSettled() {   // 全部のコインが止まっていて、入れ替え中のものもない
+      if (swaps.length) return false;
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!isStable(c, r)) return false;
+      return true;
+    }
+    function settleColumn(c) {   // 空いたところに上のコインが落ち、足りない分は上から新しいコインが降ってくる
+      let w = ROWS - 1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        const q = grid[c][r]; if (!q) continue;
+        if (q.lock || q.clr >= 0) { w = r - 1; continue; }   // 入れ替え中・消えている途中のコインは、その場に残る（上のコインは、その上に積もる）
+        if (w !== r) { grid[c][w] = q; grid[c][r] = null; }
+        w--;
+      }
+      let top = 0; while (top < ROWS && !grid[c][top]) top++;
+      for (let r = top - 1, k = 1; r >= 0; r--, k++) grid[c][r] = newTile(rand7(), -k);
+    }
 
     // ---------- ⚡ ブースター ----------
     function avail(i) { return Math.floor(score * chargeMul / BOOST_TH[i]) + bonus[i] - used[i]; }
     function gauge(i) { return (score * chargeMul % BOOST_TH[i]) / BOOST_TH[i]; }
     function say(s, sec) { msg = s; msgT = s ? (sec || 1.4) : 0; if (s) catHop = 0.18; }   // 吹き出しにメッセージを出す
     function onBooster(i) {
-      if (phase !== "ready" || timeUp) return;
+      if (phase !== "play" || timeUp) return;
       if (avail(i) <= 0) { sfxNo(); iconShake[i] = 0.35; say("NOT READY", 1.2); return; }
       if (i === 2 && anyJoker()) { sfxNo(); iconShake[i] = 0.35; say("JOKER IN PLAY", 1.4); return; }
-      if (sel) { const s = sel; sel = null; applyBooster(i, s.c, s.r); return; }
+      if (sels.length) { const s = sels.pop(); applyBooster(i, s.c, s.r); return; }
       armed = (armed === i) ? -1 : i; sfxSelect();
       say(armed >= 0 ? "TAP A COIN!" : "", 1.8);
     }
     function applyBooster(i, c, r) {
-      const tile = grid[c][r]; if (!tile) return;
+      if (!isStable(c, r)) return;
+      const tile = grid[c][r];
       if (tile.t === JOKER) { sfxNo(); iconShake[i] = 0.35; say("NOT ON JOKER", 1.2); return; }
       armed = -1; used[i]++; hint = null;
-      if (i === 2) { tile.t = JOKER; tile.pop = 0.4; sfxJoker(); burst(c, r, 8, "#ffffff"); say("JOKER!", 1.2); beginClear(); return; }
+      if (i === 2) { tile.t = JOKER; tile.pop = 0.4; sfxJoker(); burst(c, r, 8, "#ffffff"); say("JOKER!", 1.2); return; }   // ジョーカーは、止まったあとの判定で、そろえば消える
       let n = 0;
       for (let a = 0; a < COLS; a++) for (let b = 0; b < ROWS; b++) {
-        const q = grid[a][b]; if (!q) continue;
+        if (!isStable(a, b)) continue;
+        const q = grid[a][b];
         const hit = (i === 0) ? (q.t === tile.t) : (Math.abs(a - c) <= 1 && Math.abs(b - r) <= 1);
         if (hit) { q.clr = 0; n++; burst(a, b, 5, q.t === JOKER ? "#fff" : COIN_COLORS[q.t].light); }
       }
       if (i === 0) sfxDiamond(); else sfxNitro();
-      addScore(n * 6); texts.push({ x: BX + (c + 0.5) * T, y: BY + c * 0 + (r + 0.5) * T, life: 0.9, s: "+" + (n * 6) });
-      say(BOOST_SHORT[i] + " BLAST!", 1.2); phase = "clear"; phaseT = 0;
+      lastClearAt = gt; addScore(n * 6); texts.push({ x: BX + (c + 0.5) * T, y: BY + (r + 0.5) * T, life: 0.9, s: "+" + (n * 6) });
+      say(BOOST_SHORT[i] + " BLAST!", 1.2);
     }
 
     // ---------- 🎮 ゲームの進行 ----------
@@ -1125,10 +1152,10 @@
     function burst(c, r, n, color) {
       for (let k = 0; k < n; k++) { const a = Math.random() * TAU, sp = 30 + Math.random() * 50; sparks.push({ x: BX + (c + 0.5) * T, y: BY + (r + 0.5) * T, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, life: 0.35 + Math.random() * 0.25, col: color }); }
     }
-    function beginClear() {   // そろいを探して、あれば消す。なければ、手番を返す
-      const runs = findMatches();
-      if (!runs.length) { endResolve(); return; }
-      combo++;
+    function checkMatches() {   // 止まっているコインの中に、そろいがあれば消し始める（落下中でも、別の場所では、いつでも）
+      const runs = findMatches(); if (!runs.length) return;
+      if (gt - lastClearAt > 1.0) combo = 0;   // 前に消してから1秒以内に、次のそろいが起きたら、コンボ
+      combo++; lastClearAt = gt;
       let pts = 0, cells = 0;
       runs.forEach(function(run) {
         pts += run.length * run.length; cells += run.length;
@@ -1138,25 +1165,28 @@
       });
       addScore(pts); sfxClear(combo, cells);
       if (combo >= 2) say("COMBO \u00D7" + combo + " !!", 1.2);
-      phase = "clear"; phaseT = 0;
     }
-    function startFall() {   // 空いたところに、上のコインが落ちる（足りない分は、上から新しいコインが降ってくる）
-      for (let c = 0; c < COLS; c++) {
-        let w = ROWS - 1;
-        for (let r = ROWS - 1; r >= 0; r--) if (grid[c][r]) { if (w !== r) { grid[c][w] = grid[c][r]; grid[c][r] = null; } w--; }
-        for (let r = w, k = 1; r >= 0; r--, k++) grid[c][r] = newTile(rand7(), -k);
+    function trySwap(c1, r1, c2, r2) {   // 入れ替えを始める。止まっているコイン同士でないと、始まらない
+      if (timeUp || !isStable(c1, r1) || !isStable(c2, r2)) return false;
+      swapT(c1, r1, c2, r2);
+      const valid = findMatches().some(function(run) { return run.some(function(p) { return (p[0] === c1 && p[1] === r1) || (p[0] === c2 && p[1] === r2); }); });
+      swapT(c1, r1, c2, r2);
+      const A = grid[c1][r1], B = grid[c2][r2]; A.lock = true; B.lock = true;
+      swaps.push({ A: A, B: B, c1: c1, r1: r1, c2: c2, r2: r2, valid: valid, stage: 0, t: 0 });
+      hint = null; armed = -1; lastInput = gt; sfxSwap();
+      return true;
+    }
+    function updateSwaps(dt) {
+      for (let i = swaps.length - 1; i >= 0; i--) {
+        const s = swaps[i]; s.t += dt;
+        const k = Math.min(1, s.t / 0.12), e = s.stage === 0 ? k : 1 - k;
+        s.A.ox = (s.c2 - s.c1) * e; s.A.oy = (s.r2 - s.r1) * e; s.B.ox = (s.c1 - s.c2) * e; s.B.oy = (s.r1 - s.r2) * e;
+        if (k < 1) continue;
+        if (s.stage === 0 && !s.valid) { s.stage = 1; s.t = 0; sfxNo(); continue; }   // そろわない入れ替えは、もとに戻す
+        s.A.ox = s.A.oy = s.B.ox = s.B.oy = 0;
+        if (s.stage === 0) swapT(s.c1, s.r1, s.c2, s.r2);
+        s.A.lock = false; s.B.lock = false; swaps.splice(i, 1);
       }
-      phase = "fall"; phaseT = 0;
-    }
-    function endResolve() {
-      combo = 0; hint = null; lastInput = gt;
-      if (!listMoves().length) { sparks.length = 0; fillBoard(); sfxShuffle(); say("SHUFFLE!", 1.2); }   // 動かせる手がなくなったら、盤面をシャッフル
-      phase = "ready";
-    }
-    function trySwap(c1, r1, c2, r2) {
-      swapT(c1, r1, c2, r2); const valid = findMatches().length > 0; swapT(c1, r1, c2, r2);
-      curSwap = { c1: c1, r1: r1, c2: c2, r2: r2, valid: valid, stage: 0 };
-      sel = null; drag = false; hint = null; armed = -1; phase = "swap"; phaseT = 0; sfxSwap();
     }
     function land(tile) {
       const power = Math.min(1, tile.vy / 14);
@@ -1178,49 +1208,43 @@
         phaseT += dt;
         if (!introBeep) { introBeep = true; sfxReadyBeep(); }
         if (phaseT > 0.8 && introBeep === true) { introBeep = 2; sfxGo(); }
-        if (phaseT > 1.3) { phase = "ready"; lastInput = gt; }
+        if (phaseT > 1.3) { phase = "play"; lastInput = gt; }
         return;
       }
       // ⏱ 制限時間（点が高いほど、減るのが少しずつ速くなる）
       timeLeft -= dt * (1 + score / TIME_DECAY_DIV);
       if (timeLeft <= 10 && timeLeft > 0) { const s = Math.ceil(timeLeft); if (s !== lastTickSec) { lastTickSec = s; sfxTick(); } }
-      if (timeLeft <= 0) { timeLeft = 0; timeUp = true; }
+      if (timeLeft <= 0) { timeLeft = 0; if (!timeUp) { timeUp = true; timeUpAt = gt; sels = []; drags = {}; armed = -1; } }
       for (let i = 0; i < 3; i++) { const a = avail(i); if (a > lastAvail[i]) { sfxCharge(); iconFlash[i] = 1.4; say(BOOST_SHORT[i] + " READY!", 1.6); } lastAvail[i] = a; }
 
-      if (phase === "ready") {
-        if (timeUp) { finishPlay(); return; }
+      updateSwaps(dt);
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {   // 消えている途中のコイン
+        const q = grid[c][r]; if (!q || q.clr < 0) continue;
+        q.clr += dt / 0.2; if (q.clr >= 1) grid[c][r] = null;
+      }
+      for (let c = 0; c < COLS; c++) settleColumn(c);
+      for (let c = 0; c < COLS; c++) for (let r = ROWS - 1; r >= 0; r--) {   // 落ちているコイン
+        const q = grid[c][r]; if (!q || q.lock || q.ry >= r) continue;
+        q.vy += GRAV * dt; q.ry += q.vy * dt;
+        if (q.ry >= r) { q.ry = r; land(q); }
+      }
+      checkMatches();
+      sels = sels.filter(function(s) { return isStable(s.c, s.r); });   // 消えたり動いたりしたコインの選択は外す
+      if (hint && (!isStable(hint.m.c1, hint.m.r1) || !isStable(hint.m.c2, hint.m.r2))) hint = null;
+
+      if (!timeUp && boardSettled()) {
         if (!hint && gt - lastInput > 15) {   // 15秒操作がなければ、おすすめの手を教える
           const mv = listMoves().sort(function(a, b) { return b.len - a.len; });
           if (mv.length) hint = { m: mv[0], until: gt + 5 };
           lastInput = gt;
         }
         if (hint && gt > hint.until) hint = null;
-      } else if (phase === "swap") {
-        phaseT += dt;
-        const k = Math.min(1, phaseT / 0.12), e = curSwap.stage === 0 ? k : 1 - k, s = curSwap;
-        const A = grid[s.c1][s.r1], B = grid[s.c2][s.r2];
-        A.ox = (s.c2 - s.c1) * e; A.oy = (s.r2 - s.r1) * e; B.ox = (s.c1 - s.c2) * e; B.oy = (s.r1 - s.r2) * e;
-        if (k >= 1) {
-          if (s.stage === 0 && s.valid) { A.ox = A.oy = B.ox = B.oy = 0; swapT(s.c1, s.r1, s.c2, s.r2); combo = 0; beginClear(); }
-          else if (s.stage === 0) { s.stage = 1; phaseT = 0; sfxNo(); }
-          else { A.ox = A.oy = B.ox = B.oy = 0; phase = "ready"; lastInput = gt; }
+        if (gt >= deadCheckAt) {   // 動かせる手がなくなったら、盤面をシャッフル
+          deadCheckAt = gt + 0.3;
+          if (!listMoves().length) { sels = []; drags = {}; hint = null; sparks.length = 0; fillBoard(); sfxShuffle(); say("SHUFFLE!", 1.2); }
         }
-      } else if (phase === "clear") {
-        phaseT += dt;
-        for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && q.clr >= 0) q.clr = Math.min(1, phaseT / 0.2); }
-        if (phaseT >= 0.2) {
-          for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && q.clr >= 0) grid[c][r] = null; }
-          startFall();
-        }
-      } else if (phase === "fall") {
-        let moving = false;
-        for (let c = 0; c < COLS; c++) for (let r = ROWS - 1; r >= 0; r--) {
-          const q = grid[c][r]; if (!q || q.ry >= r) continue;
-          moving = true; q.vy += GRAV * dt; q.ry += q.vy * dt;
-          if (q.ry >= r) { q.ry = r; land(q); }
-        }
-        if (!moving) beginClear();   // 全部落ちたら、連鎖（新しいそろい）がないか調べる
       }
+      if (timeUp && (boardSettled() || gt - timeUpAt > 3)) finishPlay();   // 時間切れ：落ちたり消えたりが落ち着いてから、終わる
     }
 
     // ---------- 🖌 描画 ----------
@@ -1245,13 +1269,11 @@
       ctx.fillStyle = "#3f4a2c"; ctx.fillRect(BX - 2, BY - 2, COLS * T + 4, ROWS * T + 4);
       for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { ctx.fillStyle = (c + r) % 2 ? "#6f7b52" : "#66714b"; ctx.fillRect(BX + c * T, BY + r * T, T, T); }
       ctx.save(); ctx.beginPath(); ctx.rect(BX, BY, COLS * T, ROWS * T); ctx.clip();   // 上から降ってくるコインは、盤面の枠の中だけに描く
-      let pair = null;
-      if (phase === "swap" && curSwap) pair = [grid[curSwap.c1][curSwap.r1], grid[curSwap.c2][curSwap.r2]];
-      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && (!pair || (q !== pair[0] && q !== pair[1]))) drawCoinTile(q, c); }
-      if (pair) { drawCoinTile(pair[0], curSwap.c1); drawCoinTile(pair[1], curSwap.c2); }
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && !q.lock) drawCoinTile(q, c); }
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = grid[c][r]; if (q && q.lock) drawCoinTile(q, c); }   // 入れ替え中のコインは、いちばん手前に描く
       ctx.restore();
-      if (sel && phase === "ready") { const p = 0.6 + 0.4 * Math.sin(gt * 10); strokeCell(sel.c, sel.r, "#ffffff", 2); strokeCell(sel.c, sel.r, "rgba(40,50,25," + p + ")", 1); }
-      if (hint && phase === "ready") {   // おすすめの手：2枚が点滅して、矢印がゆれる
+      sels.forEach(function(s) { if (!isStable(s.c, s.r)) return; const p = 0.6 + 0.4 * Math.sin(gt * 10); strokeCell(s.c, s.r, "#ffffff", 2); strokeCell(s.c, s.r, "rgba(40,50,25," + p + ")", 1); });
+      if (hint && phase === "play") {   // おすすめの手：2枚が点滅して、矢印がゆれる
         const m = hint.m, p = 0.5 + 0.5 * Math.sin(gt * 8);
         strokeCell(m.c1, m.r1, "rgba(255,255,255," + (0.4 + 0.6 * p) + ")", 2); strokeCell(m.c2, m.r2, "rgba(255,255,255," + (0.4 + 0.6 * p) + ")", 2);
         const ax = BX + (m.c1 + m.c2 + 1) / 2 * T + (m.c2 > m.c1 ? 3 * Math.sin(gt * 8) : 0), ay = BY + (m.r1 + m.r2 + 1) / 2 * T + (m.r2 > m.r1 ? 3 * Math.sin(gt * 8) : 0);
@@ -1266,7 +1288,7 @@
         ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(BX, BY, COLS * T, ROWS * T);
         if (phaseT < 0.8) { if (Math.floor(phaseT / 0.2) % 2 === 0) shadowTxt("READY", 120, 72, 16, "#ffffff", "center"); }
         else shadowTxt("GO!", 120, 74, 22, "#ffd700", "center");
-      } else if (timeUp && phase !== "ready" && phase !== "over") shadowTxt("TIME UP!", 120, 72, 16, "#ff6b6b", "center");
+      } else if (timeUp && phase === "play") shadowTxt("TIME UP!", 120, 72, 16, "#ff6b6b", "center");
       ctx.textAlign = "left";
     }
     // 🐱 GCRのガンジャキャット（GCRのコードと同じ形を、0.8倍にして使う）。いつもテクテク足踏みしている
@@ -1309,6 +1331,9 @@
         ctx.fillStyle = "#2b3320"; ctx.fillRect(b.x, b.y + 21, b.w, 4); ctx.fillStyle = "#ffd700"; ctx.fillRect(b.x + 1, b.y + 22, Math.round((b.w - 2) * gauge(i)), 2);
         if (a > 0) { ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(bx + b.w - 3, b.y + 3, 5.5, 0, TAU); ctx.fill(); txt(String(a), bx + b.w - 3, b.y + 6, 8, "#ffffff", "center"); }
       }
+      drawZoomButton();
+    }
+    function drawZoomButton() {
       const z = ZOOM_BTN; ctx.fillStyle = zoomOn ? "#ffd700" : "#2b3320"; ctx.fillRect(z.x, z.y, z.w, z.h);
       drawMagnifier(z.x + z.w / 2, z.y + z.h / 2, zoomOn ? "#2b3320" : "#ffd700", zoomOn ? "-" : "+");
     }
@@ -1342,25 +1367,34 @@
     function adjacent(a, b) { return Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1; }
     const gameWrap = document.getElementById("gameWrap");
     function toggleZoom() { zoomOn = !zoomOn; gameWrap.classList.toggle("zoom", zoomOn); sfxSelect(); }
-    function pDown(x, y) {
-      if (!isPlaying || isPaused || gameOver || confirmTitle || phase === "intro") return;
+    function cellStable(cl) { return !!cl && isStable(cl.c, cl.r); }
+    function pDown(id, x, y) {
+      if (!isPlaying || isPaused || gameOver || confirmTitle) return;
+      if (hit(x, y, ZOOM_BTN)) { toggleZoom(); return; }   // ZOOMは、READY?/GO!の間も押せる
+      if (phase === "intro") return;
       lastInput = gt; hint = null;
-      if (hit(x, y, ZOOM_BTN)) { toggleZoom(); return; }
       for (let i = 0; i < 3; i++) if (hit(x, y, ICONS[i])) { onBooster(i); return; }
-      if (phase !== "ready" || timeUp) return;
+      if (phase !== "play" || timeUp) return;
       const cl = cellAt(x, y);
-      if (!cl) { sel = null; drag = false; return; }
+      if (!cl) return;
       if (armed >= 0) { applyBooster(armed, cl.c, cl.r); return; }
-      if (sel) {
-        if (sel.c === cl.c && sel.r === cl.r) { sel = null; drag = true; return; }
-        if (adjacent(sel, cl)) { trySwap(sel.c, sel.r, cl.c, cl.r); return; }
+      if (!isStable(cl.c, cl.r)) return;   // 落ちている・消えている途中のコインは、選べない
+      const same = sels.findIndex(function(s) { return s.c === cl.c && s.r === cl.r; });
+      if (same >= 0) { sels.splice(same, 1); drags[id] = { c: cl.c, r: cl.r }; return; }   // もう一度タップで、選択を外す
+      for (let i = sels.length - 1; i >= 0; i--) {   // 選んであるコインの隣をタップしたら、入れ替える
+        if (adjacent(sels[i], cl)) { const s = sels.splice(i, 1)[0]; trySwap(s.c, s.r, cl.c, cl.r); return; }
       }
-      sel = cl; drag = true; sfxSelect();
+      sels.push({ c: cl.c, r: cl.r }); if (sels.length > 2) sels.shift();   // 選べるのは2つまで（両手で1つずつ）
+      drags[id] = { c: cl.c, r: cl.r }; sfxSelect();
     }
-    function pMove(x, y) {
-      if (!drag || !sel || phase !== "ready" || timeUp) return;
+    function pMove(id, x, y) {   // なぞって入れ替え：指ごとに、別々に動く
+      const d = drags[id]; if (!d || phase !== "play" || timeUp) return;
       const cl = cellAt(x, y);
-      if (cl && adjacent(sel, cl)) trySwap(sel.c, sel.r, cl.c, cl.r);
+      if (cl && adjacent(d, cl)) {
+        delete drags[id];
+        for (let i = sels.length - 1; i >= 0; i--) if (sels[i].c === d.c && sels[i].r === d.r) sels.splice(i, 1);
+        trySwap(d.c, d.r, cl.c, cl.r);
+      }
     }
     function canvasPos(e) {   // 画面のタップ位置 → 240×160の座標（拡大中も、枠の太さも含めて正しく換算する）
       const rect = canvas.getBoundingClientRect(), s = rect.width / 248;
@@ -1368,10 +1402,10 @@
     }
     (function() {
       canvas.style.touchAction = "none";
-      canvas.addEventListener("pointerdown", function(e) { e.preventDefault(); if (readyPending) return; if (gameOver) { replay(); return; } const p = canvasPos(e); pDown(p.x, p.y); });
-      canvas.addEventListener("pointermove", function(e) { e.preventDefault(); const p = canvasPos(e); pMove(p.x, p.y); });
-      window.addEventListener("pointerup", function() { drag = false; });
-      window.addEventListener("pointercancel", function() { drag = false; });
+      canvas.addEventListener("pointerdown", function(e) { e.preventDefault(); if (readyPending) return; if (gameOver) { replay(); return; } const p = canvasPos(e); pDown(e.pointerId, p.x, p.y); });
+      canvas.addEventListener("pointermove", function(e) { e.preventDefault(); const p = canvasPos(e); pMove(e.pointerId, p.x, p.y); });
+      window.addEventListener("pointerup", function(e) { delete drags[e.pointerId]; });
+      window.addEventListener("pointercancel", function(e) { delete drags[e.pointerId]; });
     })();
     function padPress() { if (confirmTitle || readyPending) return; if (gameOver) replay(); }   // 十字キー・A/Bボタン：ゲームオーバー画面では、もう一度あそぶ
     function handleDpadClick() { padPress(); }
@@ -1393,8 +1427,8 @@
     }
     function resetGame() {
       gameOver = false; isPaused = false; confirmTitle = false; timeUp = false;
-      score = 0; combo = 0; used = [0, 0, 0]; bonus = [0, 0, 0]; lastAvail = [0, 0, 0]; armed = -1; sel = null; drag = false; hint = null;
-      texts = []; sparks = []; msg = ""; msgT = 0; lastTickSec = 99; introBeep = false; gt = 0; lastTs = null; curSwap = null;
+      score = 0; combo = 0; used = [0, 0, 0]; bonus = [0, 0, 0]; lastAvail = [0, 0, 0]; armed = -1; sels = []; drags = {}; swaps = []; hint = null; lastClearAt = -99; timeUpAt = 0; deadCheckAt = 0;
+      texts = []; sparks = []; msg = ""; msgT = 0; lastTickSec = 99; introBeep = false; gt = 0; lastTs = null;
       timeMax = itemTime ? BASE_TIME * 1.5 : BASE_TIME; timeLeft = timeMax;   // ⏳ 時間ブースト：制限時間1.5倍
       chargeMul = itemDrink ? 1.5 : 1;                     // 🧪 ブースタードリンク：ブースターが貯まる速度1.5倍
       if (itemRandom) { const k = Math.floor(Math.random() * 3); bonus[k] = 1; lastAvail[k] = 1; }   // 🎰 ランダムアイテム：開始時にブースター1つ
@@ -1418,7 +1452,7 @@
       isPlaying = false; gameOver = false;
     }
     function finishPlay() {   // 時間切れ
-      gameOver = true; phase = "over"; gameOverAt = Date.now(); isSaving = true; sel = null; armed = -1; drag = false;
+      gameOver = true; phase = "over"; gameOverAt = Date.now(); isSaving = true; sels = []; drags = {}; swaps = []; armed = -1;
       render(); updateHudDom(); sfxOver();
       showGameOverUI();
     }
@@ -1443,12 +1477,13 @@
     }
     function drawReadyScreen() {   // 課金したあとの「タップ待ち」画面
       ctx.fillStyle = bgColor(); ctx.fillRect(0, 0, 240, 160);
-      ctx.drawImage(sprCoin[0], 20, 118, T, T); ctx.drawImage(sprCoin[3], 60, 126, T, T); ctx.drawImage(sprCoin[6], 176, 120, T, T); ctx.drawImage(sprJoker, 204, 128, T, T);
+      ctx.drawImage(sprCoin[0], 20, 118, T, T); ctx.drawImage(sprCoin[3], 60, 126, T, T); ctx.drawImage(sprCoin[6], 130, 120, T, T); ctx.drawImage(sprJoker, 166, 128, T, T);
       ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, 240, 160);
       shadowTxt("PAYMENT COMPLETE!", 120, 50, 12, "#6ee7b7", "center");
       shadowTxt("READY?", 120, 86, 32, "#ffd700", "center");
       if (Math.floor(readyFrame / 30) % 2 === 0) shadowTxt("TAP THE SCREEN TO START", 120, 112, 9, "#ffffff", "center");
       ctx.textAlign = "left";
+      drawZoomButton();   // 始める前に、ZOOMを押せる
     }
     function initAudioAndStart(mode) {
       bgmOn(); gameMode = mode;
@@ -1460,6 +1495,15 @@
       startGame();
     }
     requestAnimationFrame(loop);
+
+    // 🚫 素早いタップ（ダブルタップ）や2本指の操作で、ページが拡大されるのを防ぐ（両手で遊ぶため）
+    (function() {
+      let lastEnd = 0;
+      document.addEventListener("touchend", function(e) { const n = Date.now(); if (isPlaying && n - lastEnd < 350) e.preventDefault(); lastEnd = n; }, { passive: false });
+      document.addEventListener("touchmove", function(e) { if (isPlaying && e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+      ["gesturestart", "gesturechange", "gestureend"].forEach(function(n) { document.addEventListener(n, function(e) { e.preventDefault(); }); });
+      document.addEventListener("dblclick", function(e) { if (isPlaying) e.preventDefault(); });
+    })();
 
     function selectedItemIds() { const a = []; if (itemRandom) a.push("random"); if (itemTime) a.push("time"); if (itemDrink) a.push("drink"); return a; }
     const ITEM_PRICES = { random: 500, time: 1000, drink: 1500 };   // $GANJA
@@ -1565,7 +1609,12 @@
       try { unlockAudio(); } catch (e) {}
       initAudioAndStart(readyMode);
     }
-    window.addEventListener("pointerup", function(e) { if (readyPending) { e.preventDefault(); startFromReady(); } }, true);   // 画面のどこをタップしても始まる
+    window.addEventListener("pointerup", function(e) {
+      if (!readyPending) return;
+      e.preventDefault();
+      if (e.target === canvas) { const p = canvasPos(e); if (hit(p.x, p.y, ZOOM_BTN)) { toggleZoom(); return; } }   // ZOOMのボタンは、押しても始まらない
+      startFromReady();   // それ以外は、画面のどこをタップしても始まる
+    }, true);
     window.addEventListener("keydown", function(e) {   // キーボードのSPACE / ENTERでも始まる。READYの間は、ほかのキーを無効にする
       if (!readyPending) return;
       e.stopImmediatePropagation();
