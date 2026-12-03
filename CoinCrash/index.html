@@ -1058,6 +1058,13 @@
     function isStable(c, r) { const q = grid[c][r]; return !!q && !q.lock && q.clr < 0 && q.ry >= r - 0.001 && q.pop >= 1; }
     function tt(c, r) { const q = grid[c][r]; if (!q) return -1; return (logicAll || isStable(c, r)) ? q.t : -1; }   // 止まっているコインだけが、そろいの判定に入る
     function swapT(c1, r1, c2, r2) { const t = grid[c1][r1]; grid[c1][r1] = grid[c2][r2]; grid[c2][r2] = t; }
+    function withSwap(c1, r1, c2, r2, fn) {   // 入れ替えたと仮定して、fn() を実行して、元に戻す。表示する行も、新しいマスに合わせる（下に動くコインが、止まっていない扱いにならないように）
+      const A = grid[c1][r1], B = grid[c2][r2], ra = A.ry, rb = B.ry;
+      swapT(c1, r1, c2, r2); A.ry = r2; B.ry = r1;
+      const res = fn();
+      swapT(c1, r1, c2, r2); A.ry = ra; B.ry = rb;
+      return res;
+    }
     function lineRuns(get, n) {   // 一列の中の「3つ以上そろい」を探す。ジョーカーは、どの色にもなれる
       const runs = []; let lastEnd = -1;
       for (let i = 0; i < n - 2; i++) {
@@ -1084,7 +1091,7 @@
         [[1, 0], [0, 1]].forEach(function(d) {
           const c2 = c + d[0], r2 = r + d[1]; if (c2 >= COLS || r2 >= ROWS) return;
           if (tt(c, r) < 0 || tt(c2, r2) < 0) return;
-          swapT(c, r, c2, r2); const runs = findMatches(); swapT(c, r, c2, r2);
+          const runs = withSwap(c, r, c2, r2, findMatches);
           if (runs.length) m.push({ c1: c, r1: r, c2: c2, r2: r2, len: Math.max.apply(null, runs.map(function(x) { return x.length; })) });
         });
       }
@@ -1168,9 +1175,7 @@
     }
     function trySwap(c1, r1, c2, r2) {   // 入れ替えを始める。止まっているコイン同士でないと、始まらない
       if (timeUp || !isStable(c1, r1) || !isStable(c2, r2)) return false;
-      swapT(c1, r1, c2, r2);
-      const valid = findMatches().some(function(run) { return run.some(function(p) { return (p[0] === c1 && p[1] === r1) || (p[0] === c2 && p[1] === r2); }); });
-      swapT(c1, r1, c2, r2);
+      const valid = withSwap(c1, r1, c2, r2, function() { return findMatches().some(function(run) { return run.some(function(p) { return (p[0] === c1 && p[1] === r1) || (p[0] === c2 && p[1] === r2); }); }); });
       const A = grid[c1][r1], B = grid[c2][r2]; A.lock = true; B.lock = true;
       swaps.push({ A: A, B: B, c1: c1, r1: r1, c2: c2, r2: r2, valid: valid, stage: 0, t: 0 });
       hint = null; armed = -1; lastInput = gt; sfxSwap();
