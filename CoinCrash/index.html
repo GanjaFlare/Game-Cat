@@ -210,8 +210,14 @@
       text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
     }
       /* 🔍 ZOOM：canvasの中身(240×160)はそのまま、見た目だけを大きくする（共通仕様は崩さない） */
-    #gameCanvas { touch-action: none; transform-origin: 50% 50%; position: relative; }
-    #gameCanvas.zoom { transform: scale(1.36); z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,0.7); }
+    #gameCanvas { touch-action: none; display: block; }
+    #gameWrap { position: relative; transform-origin: 50% 50%; }
+    #gameWrap.zoom { transform: scale(1.36); z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,0.7); }
+    /* 🔤 SCORE・TIMEの文字は、ドット絵ではなく、ブラウザの文字で重ねる（スマホで縮小されても、くっきり見える） */
+    #hudText { position: absolute; left: 4px; top: 4px; width: 240px; height: 160px; pointer-events: none; display: none; font-family: 'Courier New', Courier, monospace; font-weight: 700; }
+    #hudText span { position: absolute; white-space: nowrap; }
+    #hudText .hl { font-size: 8px; line-height: 8px; color: #2b3320; }
+    #hudText .hv { color: #1a2111; }
   </style>
 </head>
 <body>
@@ -222,7 +228,14 @@
         <button id="btnMusicToggle" class="music-btn is-on">🎵 ON</button>
 
         <div class="gb-screen-border">
-          <canvas id="gameCanvas" width="240" height="160"></canvas>
+          <div id="gameWrap">
+            <canvas id="gameCanvas" width="240" height="160"></canvas>
+            <div id="hudText" aria-hidden="true">
+              <span id="hudMsg" style="left:36px;top:135px;width:82px;text-align:center;font-size:8px;line-height:8px;color:#2b3320"></span>
+              <span class="hl" style="left:36px;top:145px">SCORE</span><span id="hudScore" class="hv" style="left:64px;top:144px;font-size:9px;line-height:9px">0</span>
+              <span class="hl" style="left:36px;top:153px">TIME</span><span id="hudTime" class="hv" style="left:100px;top:152px;font-size:8px;line-height:8px">90</span>
+            </div>
+          </div>
         </div>
         
         <div class="gb-title">Coin Crash</div>
@@ -502,7 +515,7 @@
       }
     });
     let lbData = null;
-    function lbName(t) { return String(t).replace(/0x[0-9a-fA-F]{40}/g, function(a) { return a.slice(0, 6) + "\u2026" + a.slice(-4); }); }
+    function lbName(t) { return String(t).replace(/^@/, "").replace(/0x[0-9a-fA-F]{40}/g, function(a) { return a.slice(0, 6) + "\u2026" + a.slice(-4); }); }
     function renderTitleBoard() {
       const box = document.getElementById("lbRows"); if (!box) return;
       box.textContent = "";
@@ -864,8 +877,9 @@
     let TIME_RECOVER_DIV = 12, TIME_DECAY_DIV = 3000;     // ⏱ 点が入ると「点÷この数」秒だけ時間が回復する／点が高いほど、時間の減りが速くなる（元のゲームは 3 と 3000。3だと、遊ぶ人が上手いほど延々と終わらないため、約60秒で終わるよう12にした）
     const BOOST_TH = [500, 250, 125];                     // 同色消し／周囲爆破／ジョーカー：何点ごとに1回貯まるか
     const BOOST_NAME = ["COLOR BLAST", "AREA BLAST", "JOKER"];
-    const ZOOM_BTN = { x: 198, y: 135, w: 39, h: 23 };
-    const ICONS = [{ x: 100, y: 135, w: 28, h: 20 }, { x: 132, y: 135, w: 28, h: 20 }, { x: 164, y: 135, w: 28, h: 20 }];
+    const ZOOM_BTN = { x: 215, y: 135, w: 24, h: 24 };
+    const ICONS = [{ x: 122, y: 135, w: 28, h: 20 }, { x: 153, y: 135, w: 28, h: 20 }, { x: 184, y: 135, w: 28, h: 20 }];
+    const BOOST_SHORT = ["COLOR", "AREA", "JOKER"];
     // コイン7色：ゴールド／シルバー／ブロンズ／青／薄紫／黄緑／ピンク（mark＝中央の葉っぱの色）
     const COIN_COLORS = [
       { base: "#ffd700", dark: "#b8860b", light: "#fff3a0", mark: "#10b981" },
@@ -881,6 +895,7 @@
     let timeLeft = 60, timeMax = 60, timeUp = false, chargeMul = 1, combo = 0, lastTickSec = 99;
     let used = [0, 0, 0], bonus = [0, 0, 0], lastAvail = [0, 0, 0], armed = -1;
     let sel = null, drag = false, hint = null, lastInput = 0, curSwap = null, introBeep = false;
+    let iconFlash = [0, 0, 0], iconShake = [0, 0, 0], catHop = 0;   // catHop：ネコが話すときに、ぴょこっと跳ねる   // ブースターのアイコン：チャージ完了で光る／使えないときにふるえる
     let msg = "", msgT = 0, texts = [], sparks = [], zoomOn = false, bestScore = 0, clinkNext = 0;
 
     function bgColor() { return "#8b956d"; }
@@ -1080,20 +1095,20 @@
     // ---------- ⚡ ブースター ----------
     function avail(i) { return Math.floor(score * chargeMul / BOOST_TH[i]) + bonus[i] - used[i]; }
     function gauge(i) { return (score * chargeMul % BOOST_TH[i]) / BOOST_TH[i]; }
-    function say(s, sec) { msg = s; msgT = sec || 1.6; }
+    function say(s, sec) { msg = s; msgT = s ? (sec || 1.4) : 0; if (s) catHop = 0.18; }   // 吹き出しにメッセージを出す
     function onBooster(i) {
       if (phase !== "ready" || timeUp) return;
-      if (avail(i) <= 0) { sfxNo(); say("NOT READY"); return; }
-      if (i === 2 && anyJoker()) { sfxNo(); say("JOKER IN PLAY"); return; }
+      if (avail(i) <= 0) { sfxNo(); iconShake[i] = 0.35; say("NOT READY", 1.2); return; }
+      if (i === 2 && anyJoker()) { sfxNo(); iconShake[i] = 0.35; say("JOKER IN PLAY", 1.4); return; }
       if (sel) { const s = sel; sel = null; applyBooster(i, s.c, s.r); return; }
       armed = (armed === i) ? -1 : i; sfxSelect();
-      say(armed >= 0 ? "TAP A COIN" : "");
+      say(armed >= 0 ? "TAP A COIN!" : "", 1.8);
     }
     function applyBooster(i, c, r) {
       const tile = grid[c][r]; if (!tile) return;
-      if (tile.t === JOKER) { sfxNo(); say("NOT ON JOKER"); return; }
+      if (tile.t === JOKER) { sfxNo(); iconShake[i] = 0.35; say("NOT ON JOKER", 1.2); return; }
       armed = -1; used[i]++; hint = null;
-      if (i === 2) { tile.t = JOKER; tile.pop = 0.4; sfxJoker(); burst(c, r, 8, "#ffffff"); say("JOKER!"); beginClear(); return; }
+      if (i === 2) { tile.t = JOKER; tile.pop = 0.4; sfxJoker(); burst(c, r, 8, "#ffffff"); say("JOKER!", 1.2); beginClear(); return; }
       let n = 0;
       for (let a = 0; a < COLS; a++) for (let b = 0; b < ROWS; b++) {
         const q = grid[a][b]; if (!q) continue;
@@ -1102,7 +1117,7 @@
       }
       if (i === 0) sfxDiamond(); else sfxNitro();
       addScore(n * 6); texts.push({ x: BX + (c + 0.5) * T, y: BY + c * 0 + (r + 0.5) * T, life: 0.9, s: "+" + (n * 6) });
-      say(BOOST_NAME[i] + "!"); phase = "clear"; phaseT = 0;
+      say(BOOST_SHORT[i] + " BLAST!", 1.2); phase = "clear"; phaseT = 0;
     }
 
     // ---------- 🎮 ゲームの進行 ----------
@@ -1122,7 +1137,7 @@
         run.forEach(function(p) { const q = grid[p[0]][p[1]]; if (q && q.clr < 0) { q.clr = 0; burst(p[0], p[1], 3, q.t === JOKER ? "#fff" : COIN_COLORS[q.t].light); } });
       });
       addScore(pts); sfxClear(combo, cells);
-      if (combo >= 2) say("COMBO x" + combo + "!");
+      if (combo >= 2) say("COMBO \u00D7" + combo + " !!", 1.2);
       phase = "clear"; phaseT = 0;
     }
     function startFall() {   // 空いたところに、上のコインが落ちる（足りない分は、上から新しいコインが降ってくる）
@@ -1135,7 +1150,7 @@
     }
     function endResolve() {
       combo = 0; hint = null; lastInput = gt;
-      if (!listMoves().length) { sparks.length = 0; fillBoard(); sfxShuffle(); say("SHUFFLE!", 1.4); }   // 動かせる手がなくなったら、盤面をシャッフル
+      if (!listMoves().length) { sparks.length = 0; fillBoard(); sfxShuffle(); say("SHUFFLE!", 1.2); }   // 動かせる手がなくなったら、盤面をシャッフル
       phase = "ready";
     }
     function trySwap(c1, r1, c2, r2) {
@@ -1149,6 +1164,8 @@
     }
     function update(dt) {
       gt += dt;
+      for (let i = 0; i < 3; i++) { if (iconFlash[i] > 0) iconFlash[i] -= dt; if (iconShake[i] > 0) iconShake[i] -= dt; }
+      if (catHop > 0) catHop -= dt;
       for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt; p.life -= dt; if (p.life <= 0) sparks.splice(i, 1); }
       for (let i = texts.length - 1; i >= 0; i--) { const q = texts[i]; q.y -= 16 * dt; q.life -= dt; if (q.life <= 0) texts.splice(i, 1); }
       if (msgT > 0) { msgT -= dt; if (msgT <= 0) msg = ""; }
@@ -1168,7 +1185,7 @@
       timeLeft -= dt * (1 + score / TIME_DECAY_DIV);
       if (timeLeft <= 10 && timeLeft > 0) { const s = Math.ceil(timeLeft); if (s !== lastTickSec) { lastTickSec = s; sfxTick(); } }
       if (timeLeft <= 0) { timeLeft = 0; timeUp = true; }
-      for (let i = 0; i < 3; i++) { const a = avail(i); if (a > lastAvail[i]) { sfxCharge(); say(BOOST_NAME[i] + " READY!", 1.4); } lastAvail[i] = a; }
+      for (let i = 0; i < 3; i++) { const a = avail(i); if (a > lastAvail[i]) { sfxCharge(); iconFlash[i] = 1.4; say(BOOST_SHORT[i] + " READY!", 1.6); } lastAvail[i] = a; }
 
       if (phase === "ready") {
         if (timeUp) { finishPlay(); return; }
@@ -1242,9 +1259,9 @@
       }
       if (armed >= 0) { ctx.fillStyle = "rgba(255,255,255," + (0.08 + 0.05 * Math.sin(gt * 8)) + ")"; ctx.fillRect(BX, BY, COLS * T, ROWS * T); }
       sparks.forEach(function(p) { ctx.globalAlpha = Math.min(1, p.life * 3); ctx.fillStyle = p.col; ctx.fillRect(p.x - 1, p.y - 1, 2, 2); }); ctx.globalAlpha = 1;
-      texts.forEach(function(q) { ctx.globalAlpha = Math.min(1, q.life * 2.5); shadowTxt(q.s, q.x, q.y + 3, 10, "#ffffff", "center"); }); ctx.globalAlpha = 1;
+      texts.forEach(function(q) { ctx.globalAlpha = Math.min(1, q.life * 2.5); shadowTxt(q.s, q.x, q.y + 3, q.sz || 10, q.col || "#ffffff", "center"); }); ctx.globalAlpha = 1;
       drawPanel();
-      if (msg && phase !== "intro" && !timeUp) { ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(BX, 58, COLS * T, 15); shadowTxt(msg, 120, 69, 10, "#fff3a0", "center"); }   // 「COMBO x2!」などは、盤面の真ん中に出す
+      updateHudDom();
       if (phase === "intro") {
         ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(BX, BY, COLS * T, ROWS * T);
         if (phaseT < 0.8) { if (Math.floor(phaseT / 0.2) % 2 === 0) shadowTxt("READY", 120, 72, 16, "#ffffff", "center"); }
@@ -1252,33 +1269,79 @@
       } else if (timeUp && phase !== "ready" && phase !== "over") shadowTxt("TIME UP!", 120, 72, 16, "#ff6b6b", "center");
       ctx.textAlign = "left";
     }
-    function drawPanel() {   // 下の帯：左＝SCORE/TIME、中央＝ブースター3つ、右＝ZOOM
+    // 🐱 GCRのガンジャキャット（GCRのコードと同じ形を、0.8倍にして使う）。いつもテクテク足踏みしている
+    function drawHudCat(bx, by, frame) {
+      const s = 0.8;
+      function R(col, x, y, w, h) {   // 四角を、ドットがつぶれないよう整数の位置に丸めて描く
+        const x1 = Math.round(bx + x * s), y1 = Math.round(by + y * s), x2 = Math.round(bx + (x + w) * s), y2 = Math.round(by + (y + h) * s);
+        ctx.fillStyle = col; ctx.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+      }
+      const body = "#87CEEB", stripe = "#4169E1", hx = 16, hy = -10;
+      R(body, 0, 0, 22, 14); R(stripe, 4, 0, 3, 14); R(stripe, 11, 0, 3, 14);   // 体
+      R(body, hx, hy, 12, 12); R(stripe, hx + 4, hy, 2, 4); R(body, hx + 2, hy - 3, 3, 3); R(body, hx + 9, hy - 3, 3, 3);   // 頭と耳
+      [0, 5].forEach(function(o) {   // 虹色のサングラス（左右の目）
+        R("#ffffff", hx + 2 + o, hy + 2, 4, 4); R("#FF69B4", hx + 2 + o, hy + 2, 2, 1); R("#FF69B4", hx + 2 + o, hy + 3, 1, 2);
+        R("#FFD700", hx + 4 + o, hy + 2, 2, 1); R("#FFD700", hx + 5 + o, hy + 3, 1, 2);
+        R("#00FFFF", hx + 3 + o, hy + 4, 2, 1); R("#00FFFF", hx + 4 + o, hy + 5, 1, 1); R("#9370DB", hx + 3 + o, hy + 3, 1, 1);
+      });
+      R("#ffffff", 28, -2, 6, 2); R("#ff0000", 33, -2, 1, 2);   // くわえている葉巻
+      if (frame % 20 < 10) { R(body, 1, 14, 4, 4); R(body, 12, 14, 4, 4); } else { R(body, 5, 14, 4, 4); R(body, 17, 14, 4, 4); }   // 脚（足踏み）
+    }
+    function drawBubble() {   // 吹き出し（ネコの右）。文字は、画面の上に重ねるブラウザの文字で表示する
+      ctx.fillStyle = "#3a4228"; ctx.fillRect(35, 134, 84, 10); ctx.fillRect(34, 135, 86, 8);
+      ctx.fillStyle = "#e9efce"; ctx.fillRect(36, 135, 82, 8); ctx.fillRect(35, 136, 84, 6);
+      ctx.fillStyle = "#3a4228"; ctx.fillRect(31, 139, 4, 1); ctx.fillRect(32, 138, 3, 1); ctx.fillRect(33, 140, 2, 1);   // ネコに向かう、しっぽ
+      ctx.fillStyle = "#e9efce"; ctx.fillRect(34, 139, 2, 1); ctx.fillRect(35, 138, 1, 1);
+    }
+    function drawPanel() {   // 下の帯：左＝ネコと吹き出し・SCORE/TIME、中央＝ブースター3つ、右＝ZOOM
       ctx.fillStyle = "#7d8760"; ctx.fillRect(0, 133, 240, 27); ctx.fillStyle = "#3f4a2c"; ctx.fillRect(0, 133, 240, 1);
-      txt("SCORE", 3, 143, 7, "#3a4228"); txt(String(score), 27, 144, 11, "#1f2615");
-      txt("TIME", 3, 155, 7, "#3a4228");
-      const ratio = Math.max(0, timeLeft / timeMax);
-      ctx.fillStyle = "#3a4228"; ctx.fillRect(24, 149, 52, 7);
-      ctx.fillStyle = ratio > 0.33 ? "#4fb04f" : (ratio > 0.15 ? "#e0b020" : "#d9362b"); ctx.fillRect(25, 150, Math.round(50 * ratio), 5);
-      txt(String(Math.ceil(timeLeft)), 80, 156, 9, timeLeft <= 10 ? "#c0261c" : "#1f2615");
+      drawHudCat(2, 145 - (catHop > 0 ? 2 : 0), Math.floor(gt * 60));
+      if (msgT > 0 && msg) drawBubble();
+      const ratio = Math.max(0, timeLeft / timeMax);   // （SCORE・TIMEなどの文字は、画面の上に重ねたブラウザの文字で表示）
+      ctx.fillStyle = "#3a4228"; ctx.fillRect(57, 153, 40, 6);
+      ctx.fillStyle = ratio > 0.33 ? "#4fb04f" : (ratio > 0.15 ? "#e0b020" : "#d9362b"); ctx.fillRect(58, 154, Math.round(38 * ratio), 4);
       for (let i = 0; i < 3; i++) {
-        const b = ICONS[i], a = avail(i);
-        ctx.fillStyle = a > 0 ? "#2b3320" : "#56613f"; ctx.fillRect(b.x, b.y, b.w, b.h);
-        ctx.strokeStyle = (armed === i) ? "#ffffff" : (a > 0 ? "#ffd700" : "#2b3320"); ctx.lineWidth = armed === i ? 2 : 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-        ctx.globalAlpha = a > 0 ? 1 : 0.35; ctx.drawImage(sprIcon[i], b.x + 5, b.y + 1, 18, 18); ctx.globalAlpha = 1;
+        const b = ICONS[i], a = avail(i), bx = b.x + (iconShake[i] > 0 ? Math.sin(gt * 70) * 1.8 : 0);
+        ctx.fillStyle = a > 0 ? "#2b3320" : "#56613f"; ctx.fillRect(bx, b.y, b.w, b.h);
+        if (iconFlash[i] > 0) { ctx.fillStyle = "rgba(255,245,170," + (0.35 + 0.3 * Math.sin(gt * 22)) + ")"; ctx.fillRect(bx - 2, b.y - 2, b.w + 4, b.h + 4); }   // チャージ完了：ぴかぴか光る
+        ctx.strokeStyle = iconShake[i] > 0 ? "#ff4d4d" : ((armed === i) ? "#ffffff" : (a > 0 ? "#ffd700" : "#2b3320")); ctx.lineWidth = armed === i ? 2 : 1; ctx.strokeRect(bx + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+        ctx.globalAlpha = a > 0 ? 1 : 0.35; ctx.drawImage(sprIcon[i], bx + 5, b.y + 1, 18, 18); ctx.globalAlpha = 1;
         ctx.fillStyle = "#2b3320"; ctx.fillRect(b.x, b.y + 21, b.w, 4); ctx.fillStyle = "#ffd700"; ctx.fillRect(b.x + 1, b.y + 22, Math.round((b.w - 2) * gauge(i)), 2);
-        if (a > 0) { ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(b.x + b.w - 3, b.y + 3, 5.5, 0, TAU); ctx.fill(); txt(String(a), b.x + b.w - 3, b.y + 6, 8, "#ffffff", "center"); }
+        if (a > 0) { ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(bx + b.w - 3, b.y + 3, 5.5, 0, TAU); ctx.fill(); txt(String(a), bx + b.w - 3, b.y + 6, 8, "#ffffff", "center"); }
       }
       const z = ZOOM_BTN; ctx.fillStyle = zoomOn ? "#ffd700" : "#2b3320"; ctx.fillRect(z.x, z.y, z.w, z.h);
-      const zc = zoomOn ? "#2b3320" : "#ffd700";
-      if (zoomOn) { txt("ZOOM", z.x + z.w / 2, z.y + 10, 8, zc, "center"); txt("OUT", z.x + z.w / 2, z.y + 20, 8, zc, "center"); }
-      else txt("ZOOM", z.x + z.w / 2, z.y + 15, 8, zc, "center");
+      drawMagnifier(z.x + z.w / 2, z.y + z.h / 2, zoomOn ? "#2b3320" : "#ffd700", zoomOn ? "-" : "+");
+    }
+
+    // ---------- 🔤 SCORE・TIMEの文字（画面の上に重ねるブラウザの文字） ----------
+    const hudEl = document.getElementById("hudText"), hudScoreEl = document.getElementById("hudScore"), hudTimeEl = document.getElementById("hudTime"), hudMsgEl = document.getElementById("hudMsg");
+    let hudShown = false, hudScoreStr = "", hudTimeStr = "", hudRed = false, hudMsgStr = "";
+    function updateHudDom() {
+      const vis = isPlaying && !isPaused && !confirmTitle && !gameOver && !readyPending;   // ポーズ・確認・ゲームオーバー・READY?の間は隠す
+      if (vis !== hudShown) { hudShown = vis; hudEl.style.display = vis ? "block" : "none"; }
+      if (!vis) return;
+      const s = String(score), tm = String(Math.ceil(timeLeft)), red = timeLeft <= 10;
+      if (s !== hudScoreStr) { hudScoreStr = s; hudScoreEl.textContent = s; }
+      if (tm !== hudTimeStr) { hudTimeStr = tm; hudTimeEl.textContent = tm; }
+      if (red !== hudRed) { hudRed = red; hudTimeEl.style.color = red ? "#c0261c" : "#1a2111"; }
+      const m = (msgT > 0 && msg) ? msg : "";
+      if (m !== hudMsgStr) { hudMsgStr = m; hudMsgEl.textContent = m; }   // 吹き出しの中の文字
+    }
+    function drawMagnifier(cx, cy, col, sign) {   // 🔍 虫眼鏡（ガラスの中は、ZOOM＝＋／ZOOM OUT＝−）
+      const lx = cx - 2.5, ly = cy - 2.5, r = 6.5;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(lx, ly, r, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(lx + r * 0.72, ly + r * 0.72); ctx.lineTo(lx + r + 4.5, ly + r + 4.5); ctx.stroke(); ctx.lineCap = "butt";
+      ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(lx - 3.2, ly); ctx.lineTo(lx + 3.2, ly);
+      if (sign === "+") { ctx.moveTo(lx, ly - 3.2); ctx.lineTo(lx, ly + 3.2); }
+      ctx.stroke();
     }
 
     // ---------- 🖐 操作（タップ／なぞる） ----------
     function hit(x, y, b) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
     function cellAt(x, y) { const c = Math.floor((x - BX) / T), r = Math.floor((y - BY) / T); return (c >= 0 && c < COLS && r >= 0 && r < ROWS) ? { c: c, r: r } : null; }
     function adjacent(a, b) { return Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1; }
-    function toggleZoom() { zoomOn = !zoomOn; canvas.classList.toggle("zoom", zoomOn); sfxSelect(); }
+    const gameWrap = document.getElementById("gameWrap");
+    function toggleZoom() { zoomOn = !zoomOn; gameWrap.classList.toggle("zoom", zoomOn); sfxSelect(); }
     function pDown(x, y) {
       if (!isPlaying || isPaused || gameOver || confirmTitle || phase === "intro") return;
       lastInput = gt; hint = null;
@@ -1322,7 +1385,7 @@
     // ---------- 🔁 ゲームの開始・終了 ----------
     function loop(ts) {
       requestAnimationFrame(loop);
-      if (!isPlaying || isPaused || gameOver || readyPending) { lastTs = null; return; }
+      if (!isPlaying || isPaused || gameOver || readyPending) { lastTs = null; updateHudDom(); return; }
       if (lastTs === null) lastTs = ts;
       const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000)); lastTs = ts;
       update(dt);
@@ -1348,7 +1411,7 @@
       itemRandom = false; itemTime = false; itemDrink = false; if (typeof refreshItemUI === "function") refreshItemUI();
       bgmOff(); startPressed = false;
       readyPending = false;
-      zoomOn = false; canvas.classList.remove("zoom");
+      zoomOn = false; gameWrap.classList.remove("zoom");
       try { loadTitleBoard(); } catch (e) {}
       const sbtn = document.getElementById("btnNormal"); if (sbtn) sbtn.classList.remove("pressed");
       const overlay = document.getElementById("setupOverlay"); if (overlay) overlay.style.display = "flex";
@@ -1356,7 +1419,7 @@
     }
     function finishPlay() {   // 時間切れ
       gameOver = true; phase = "over"; gameOverAt = Date.now(); isSaving = true; sel = null; armed = -1; drag = false;
-      render(); sfxOver();
+      render(); updateHudDom(); sfxOver();
       showGameOverUI();
     }
     function showGameOverUI() {
