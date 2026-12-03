@@ -161,6 +161,8 @@
     .cart-face { position: relative; transition: transform 0.12s, filter 0.12s; }
     .cart-face img { width: 100%; height: auto; display: block; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.55)); }
     .cart:active .cart-face { transform: translateY(2px) scale(0.98); filter: brightness(1.15); }
+    .cart[data-soon] { cursor: default; }
+    .cart[data-soon]:active .cart-face { transform: none; filter: none; }
     .cart-name { margin: 10px -12px 0; text-align: center; white-space: nowrap; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.8px; color: #a7f3d0; text-shadow: 0 0 8px rgba(52, 211, 153, 0.45); }
     /* 画像がまだ無いときの代わりの表示（細いフレームだけ。名前は下に出る） */
     .cart-face.noimg { aspect-ratio: 462 / 527; box-sizing: border-box; border: 2px solid; border-image: linear-gradient(135deg, #ffffff 0%, #34d399 100%) 1; }
@@ -310,6 +312,7 @@
             <div class="cart" data-href="BeamStruggle/" role="button" aria-label="BEAM STRUGGLE"><div class="cart-face"><img src="BeamStruggle_title.webp" alt=""></div><div class="cart-name">BEAM STRUGGLE</div></div>
             <div class="cart" data-href="PoliceDog/" role="button" aria-label="POLICE DOG"><div class="cart-face"><img src="PoliceDog_title.webp" alt=""></div><div class="cart-name">POLICE DOG</div></div>
             <div class="cart" data-href="MiningRush/" role="button" aria-label="MINING RUSH"><div class="cart-face"><img src="MiningRush_title.webp" alt="" onerror="this.parentNode.classList.add('noimg'); this.remove();"></div><div class="cart-name">MINING RUSH</div></div>
+            <div class="cart" data-soon="1" role="img" aria-label="COMING SOON"><div class="cart-face"><img src="Soon_title.webp" alt="" onerror="this.parentNode.classList.add('noimg'); this.remove();"></div><div class="cart-name">COMING SOON</div></div>
             <div class="cart" data-href="ToTheMoon/" role="button" aria-label="TO THE MOON"><div class="cart-face"><img src="ToTheMoon_title.webp" alt="" onerror="this.parentNode.classList.add('noimg'); this.remove();"></div><div class="cart-name">TO THE MOON</div></div>
           </div>
           <div class="sel-arrows">
@@ -504,7 +507,7 @@
         }, DUR + 20);
       }
       function pick(el) {
-        if (chosen) return;
+        if (chosen || el.hasAttribute("data-soon")) return;   // SOON枠：告知だけ。どこにも移動しない
         chosen = true;
         try { sessionStorage.setItem("gcSelLast", el.getAttribute("data-href")); } catch (e) {}
         const face = el.querySelector(".cart-face");
