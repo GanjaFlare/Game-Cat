@@ -1184,7 +1184,7 @@
         if (k < 1) continue;
         if (s.stage === 0 && !s.valid) { s.stage = 1; s.t = 0; sfxNo(); continue; }   // そろわない入れ替えは、もとに戻す
         s.A.ox = s.A.oy = s.B.ox = s.B.oy = 0;
-        if (s.stage === 0) swapT(s.c1, s.r1, s.c2, s.r2);
+        if (s.stage === 0) { swapT(s.c1, s.r1, s.c2, s.r2); s.A.ry = s.r2; s.B.ry = s.r1; }   // 入れ替えたあとの、表示する行も、新しいマスに合わせる（縦の入れ替えでずれていた）
         s.A.lock = false; s.B.lock = false; swaps.splice(i, 1);
       }
     }
@@ -1224,7 +1224,9 @@
       }
       for (let c = 0; c < COLS; c++) settleColumn(c);
       for (let c = 0; c < COLS; c++) for (let r = ROWS - 1; r >= 0; r--) {   // 落ちているコイン
-        const q = grid[c][r]; if (!q || q.lock || q.ry >= r) continue;
+        const q = grid[c][r]; if (!q || q.lock) continue;
+        if (q.ry > r) { q.ry = r; continue; }   // 念のため：コインが、自分のマスより下に描かれていたら、元に戻す
+        if (q.ry >= r) continue;
         q.vy += GRAV * dt; q.ry += q.vy * dt;
         if (q.ry >= r) { q.ry = r; land(q); }
       }
