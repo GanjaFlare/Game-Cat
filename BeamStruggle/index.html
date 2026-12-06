@@ -102,6 +102,10 @@
     .item-area { width: 100%; }
     .item-head { display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1.5px; color: #94a3b8; margin-bottom: 6px; text-align: left; }
     .item-once { font-size: 9px; letter-spacing: 0.3px; color: #fbbf24; font-weight: 700; text-align: right; }
+    /* 🔁 ゲームオーバー後の「アイテム付きでリプレイ」画面：タイトル画面のアイテムとSTARTだけを使い回す */
+    .retry-only { display: none; }
+    #setupOverlay.retry-mode .retry-only { display: block; }
+    #setupOverlay.retry-mode .retry-hide { display: none !important; }
     .item-note.err { color: #fca5a5; }
     .wallet-top { position: absolute; top: 14px; right: 14px; z-index: 20; }
     .wallet-top-btn { display: flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #6ee7b7, #34d399); color: #052e16; border: 2px solid #052e16; border-radius: 10px; padding: 8px 16px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.5px; cursor: pointer; touch-action: manipulation; box-shadow: 0 3px 0 #065f46, 0 0 14px rgba(52, 211, 153, 0.45); }
@@ -255,8 +259,8 @@
         </div>
 
         <div id="setupOverlay" class="overlay">
-          <div class="wallet-top"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
-          <div class="x-box">
+          <div class="wallet-top retry-hide"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
+          <div class="x-box retry-hide">
             <span class="x-at">@</span>
             <input type="text" id="xInput" maxlength="15" placeholder="X ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
             <span id="xClear" class="x-clear" title="Clear ID">×</span>
@@ -275,10 +279,11 @@
               <button id="switchNo" class="wallet-close" type="button">NO</button>
             </div>
           </div>
-          <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
+          <div class="retry-hide" style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
             <h1 class="title-glow" style="font-size: 26px; margin-bottom: 5px;">BEAM STRUGGLE</h1>
           </div>
-          <canvas id="titleCanvas" width="206" height="50" style="width:206px;height:50px;image-rendering:pixelated;margin:2px 0 8px;"></canvas>
+          <canvas id="titleCanvas" class="retry-hide" width="206" height="50" style="width:206px;height:50px;image-rendering:pixelated;margin:2px 0 8px;"></canvas>
+          <div class="retry-only lb-title" style="font-size: 14px; margin-bottom: 10px;">REPLAY WITH ITEMS</div>
           <div class="mode-buttons">
             <div class="item-area">
               <div class="item-head"><span>ITEMS</span><span class="item-once">One-time use: gone after 1 play</span></div>
@@ -305,11 +310,12 @@
               <div id="walletMsg" class="item-note"></div>
             </div>
             <button id="btnNormal" class="start-btn normal-btn">FREE PLAY</button>
-            <div class="lb-panel">
+            <div class="lb-panel retry-hide">
               <div class="lb-title">TAP SPEED RANKING</div>
               <div id="lbRows" class="lb-rows"></div>
             </div>
-            <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnBackSelect" class="start-btn retry-hide" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnRetryBack" class="start-btn retry-only" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK</button>
           </div>
         </div>
 
@@ -326,7 +332,7 @@ const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h)}
 const disc=(c,cx,cy,r,col)=>{c.fillStyle=col;for(let dy=-r;dy<=r;dy++){const w=Math.floor(Math.sqrt(r*r-dy*dy+r));c.fillRect(cx-w,cy+dy,w*2+1,1)}};
 
 /* ---------- 3x5 ドット文字 ---------- */
-const F={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',0:'111101101101111',1:'010110010010111',2:'110001010100111',3:'110001010001110',4:'101101111001001',5:'111100110001110',6:'011100111101111',7:'111001010010010',8:'111101111101111',9:'111101111001110','!':'010010010000010','.':'000000000000010','-':'000000111000000',':':'000010000010000','<':'001010100010001','>':'100010001010100','?':'110001010000010','/':'001001010100100'};
+const F={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',0:'111101101101111',1:'010110010010111',2:'110001010100111',3:'110001010001110',4:'101101111001001',5:'111100110001110',6:'011100111101111',7:'111001010010010',8:'111101111101111',9:'111101111001110','!':'010010010000010','.':'000000000000010','-':'000000111000000',':':'000010000010000','<':'001010100010001','>':'100010001010100','?':'110001010000010','/':'001001010100100','(':'001010010010001',')':'100010010010100'};
 function T(s,x,y,c,k=1,al='c',sh='#000'){
   s=String(s).toUpperCase();const w=s.length*4*k-k;
   x=Math.floor(al==='c'?x-w/2:al==='r'?x-w:x);
@@ -724,7 +730,7 @@ function tap(){
 }
 function press(e){
   if(e&&e.repeat)return; // キー長押しは無視
-  if(confirmTitle||isPaused)return;
+  if(confirmTitle||isPaused||retryLock)return;
   au();
   if(st==='READY'){bgmOn();st='INTRO';return}   // タップを待っていた状態から、ゲーム開始
   if(st==='TITLE')return;
@@ -1171,7 +1177,23 @@ function refreshItemUI(){
 
     
 const playing=()=>st==='INTRO'||st==='COUNT'||st==='BATTLE'||st==='FIN';
-function returnToTitle(){   // タイトル画面に戻る：BGMを消し、アイテムも使い切り扱い
+let retryLock=false;   // true の間は、アイテム画面が開いている（ゲームのタップ・リプレイ・SELECTを無効にする）
+function clearRetryMode(){retryLock=false;ov.classList.remove('retry-mode')}
+function canRetryMenu(){return st==='LOSE'&&!confirmTitle&&!retryLock&&BILLING_ENABLED&&!!walletAddress&&performance.now()>=lock}
+function openRetryMenu(){   // ゲームオーバー後に B：アイテムを選んで、課金してリプレイ（ウォレット接続中だけ）
+  if(!canRetryMenu())return;
+  retryLock=true;startPressed=false;
+  const sb=$('btnNormal');if(sb)sb.classList.remove('pressed');
+  sel=0;refreshItemUI();
+  try{walletMsg(DEFAULT_NOTE)}catch(e){}
+  ov.classList.add('retry-mode');ov.style.display='flex';ov.scrollTop=0;
+}
+function closeRetryMenu(){   // BACK：ゲームオーバー画面に戻る（支払い中は閉じない）
+  if(!retryLock||startPressed)return;
+  clearRetryMode();ov.style.display='none';
+}
+function returnToTitle(){
+  clearRetryMode();   // タイトル画面に戻る：BGMを消し、アイテムも使い切り扱い
   if(playing())submitScore();   // ポーズ→SELECT→YESで途中でやめたときも、ここまでの記録を保存する
   confirmTitle=false;isPaused=false;sel=0;act=0;
   try{refreshItemUI()}catch(e){}
@@ -1204,7 +1226,8 @@ function togglePause(){   // STARTボタン：ポーズ／再開
   isPaused=!isPaused;confirmTitle=false;
   if(isPaused){pauseFrame=g.getImageData(0,0,240,160);drawPauseScreen()}
 }
-function selectPress(){   // SELECTボタン：ポーズ中ならタイトルに戻る確認／ゲームオーバー画面ならタイトルへ
+function selectPress(){
+  if(retryLock)return;   // アイテム画面が開いている間は、効かない   // SELECTボタン：ポーズ中ならタイトルに戻る確認／ゲームオーバー画面ならタイトルへ
   if(st==='LOSE'||st==='CLEAR'){returnToTitle();return}
   if(confirmTitle)return;
   if(!isPaused)return;
@@ -1223,7 +1246,7 @@ function startGame(){
   Promise.resolve(purchaseItems()).then(function(ok){   // 選んだアイテムがあれば、先に$GANJAをバーンして支払う
     if(!ok){startPressed=false;b.classList.remove('pressed');return}
     setTimeout(function(){
-      act=sel;ov.style.display='none';
+      clearRetryMode();act=sel;ov.style.display='none';
       if(sel>0){   // 課金したとき：ウォレットの画面でゲーム画面の操作が外れているので、1回タップするまで始めない
         try{window.focus()}catch(e){}
         start(1);st='READY';
@@ -1237,19 +1260,33 @@ $('btnNormal').addEventListener('touchend',press1,{passive:false})}
 {const goBack=function(e){e.preventDefault();stopBgmAndClose();location.href='../'};
 $('btnBackSelect').addEventListener('click',goBack);
 $('btnBackSelect').addEventListener('touchstart',goBack,{passive:false})}
+{const rb=function(e){e.preventDefault();closeRetryMenu()};
+$('btnRetryBack').addEventListener('click',rb);
+$('btnRetryBack').addEventListener('touchstart',rb,{passive:false})}
 [['btnSelect',selectPress],['btnStart',togglePause]].forEach(function(p){
   const el=$(p[0]);el.addEventListener('click',p[1]);
   el.addEventListener('touchstart',function(e){e.preventDefault();p[1]()},{passive:false});
 });
 // 確認中は、AボタンがYES、BボタンがNO（確認中でなければ、これまでどおり連打）
 [['btnA',true],['btnB',false]].forEach(function(p){
-  $(p[0]).addEventListener('pointerdown',function(e){if(!confirmTitle)return;e.preventDefault();e.stopPropagation();answerTitleConfirm(p[1])});
+  $(p[0]).addEventListener('pointerdown',function(e){
+    if(confirmTitle){e.preventDefault();e.stopPropagation();answerTitleConfirm(p[1]);return}
+    if(retryLock){e.preventDefault();e.stopPropagation();if(p[0]==='btnB')closeRetryMenu();return}
+    if(p[0]==='btnB'&&st==='LOSE'){e.preventDefault();e.stopPropagation();openRetryMenu()}   // ゲームオーバー後のB：アイテム付きリプレイ（Aと違い、勝手にリプレイは始まらない）
+  });
 });
 addEventListener('pointerdown',function(e){if(st==='READY'&&!isPaused){e.preventDefault();au();bgmOn();st='INTRO'}});
 ['gameCanvas','btnArea'].forEach(id=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();press(e)}));
 addEventListener('keydown',e=>{
   if(e.target&&e.target.id==='xInput')return;   // X ID入力中は、ゲームのキー操作を無効にする
+  if(e.repeat&&['Space','ArrowUp','Enter','KeyA','KeyZ','KeyB','KeyX','KeyM','Backspace'].indexOf(e.code)>=0){e.preventDefault();return}   // 押しっぱなしでは、何も起きない
   if(confirmTitle){e.preventDefault();if(e.code==='KeyA'||e.code==='KeyZ')answerTitleConfirm(true);else if(e.code==='KeyB'||e.code==='KeyX'||e.code==='Escape')answerTitleConfirm(false);return}
+  if(retryLock){   // アイテム画面が開いている間：B / X / Esc で閉じる。ほかのゲームのキーは無効
+    if(e.code==='KeyB'||e.code==='KeyX'||e.code==='Escape'){e.preventDefault();closeRetryMenu()}
+    else if(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp')e.preventDefault();
+    return;
+  }
+  if((e.code==='KeyB'||e.code==='KeyX')&&st==='LOSE'){e.preventDefault();openRetryMenu();return}   // ゲームオーバー後の B：アイテム付きでリプレイ
   if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();press(e)}
   if(e.code==='Enter'){e.preventDefault();if(!e.repeat)togglePause()}
   if(e.code==='KeyM'||e.code==='Backspace')selectPress();
@@ -1439,7 +1476,17 @@ function overlay(){
     R(119,40,1,38,'#555');
     T('TAPS IN 1 SEC',178,40,'#aaa');T(peak,178,52,'#ffe14a',5);
     T('OVERALL: '+rk[1],120,92,rk[2],2);
-    T(pr,120,124,pc);
+    if(cl)T(pr,120,124,pc);
+    else{   // ゲームオーバー：A＝フリーでリプレイ／B＝アイテム付きでリプレイ（ウォレット接続中だけ）／SELECT＝タイトルへ
+      if(BILLING_ENABLED&&walletAddress){
+        T('A / SPACE : REPLAY (FREE)',62,108,'#ccc',1,'l');
+        T('B         : REPLAY WITH ITEMS',62,116,'#fbbf24',1,'l');
+        T('SELECT    : RETURN TO TITLE',62,124,'#ccc',1,'l');
+      }else{
+        T('A / SPACE : REPLAY',62,112,'#ccc',1,'l');
+        T('SELECT    : RETURN TO TITLE',62,120,'#ccc',1,'l');
+      }
+    }
   }
 }
 function draw(){
@@ -1458,7 +1505,7 @@ function draw(){
 }
 
 let last=performance.now(),acc=0;
-function loop(t){if(isPaused){last=t;acc=0;requestAnimationFrame(loop);return}acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){upd();acc-=1000/60}draw();if(ov.style.display!=='none')drawTitle();requestAnimationFrame(loop)}
+function loop(t){if(isPaused){last=t;acc=0;requestAnimationFrame(loop);return}acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){upd();acc-=1000/60}draw();if(ov.style.display!=='none'&&st==='TITLE')drawTitle();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 })();
 </script>
