@@ -135,6 +135,10 @@
     .item-desc { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9.5px; line-height: 1.3; color: #cbd5e1; min-height: 40px; }
     .item-price { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; color: #6ee7b7; margin-top: 2px; }
     #setupOverlay { overflow-y: auto; justify-content: safe center; }
+    /* 🔁 ゲームオーバー後の「アイテム付きでリプレイ」画面：タイトル画面のアイテムとSTARTだけを使い回す */
+    .retry-only { display: none; }
+    #setupOverlay.retry-mode .retry-only { display: block; }
+    #setupOverlay.retry-mode .retry-hide { display: none !important; }
     .lb-panel { width: 100%; }
     .lb-title { text-align: center; color: #6ee7b7; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; margin-bottom: 6px; text-shadow: 0 0 10px rgba(52, 211, 153, 0.35); }
     .lb-rows { border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 8px; padding: 6px 10px; min-height: 90px; box-sizing: border-box; text-align: left; }
@@ -252,8 +256,8 @@
         </div>
 
         <div id="setupOverlay" class="overlay">
-          <div class="wallet-top"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
-          <div class="x-box">
+          <div class="wallet-top retry-hide"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
+          <div class="x-box retry-hide">
             <span class="x-at">@</span>
             <input type="text" id="xInput" maxlength="15" placeholder="X ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
             <span id="xClear" class="x-clear" title="Clear ID">×</span>
@@ -272,10 +276,11 @@
               <button id="switchNo" class="wallet-close" type="button">NO</button>
             </div>
           </div>
-          <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
+          <div class="retry-hide" style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
             <h1 class="title-glow" style="font-size: 26px; margin-bottom: 5px;">GANJA CAT RUN 2</h1>
           </div>
-          <canvas id="titleWalkCanvas" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <canvas id="titleWalkCanvas" class="retry-hide" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <div class="retry-only lb-title" style="font-size: 14px; margin-bottom: 10px;">REPLAY WITH ITEMS</div>
           <div class="mode-buttons">
             <div class="item-area">
               <div class="item-head"><span>ITEMS</span><span class="item-once">One-time use: gone after 1 play</span></div>
@@ -302,11 +307,12 @@
               <div id="walletMsg" class="item-note"></div>
             </div>
             <button id="btnNormal" class="start-btn normal-btn">FREE PLAY</button>
-            <div class="lb-panel">
+            <div class="lb-panel retry-hide">
               <div class="lb-title">HIGH SCORES</div>
               <div id="lbRows" class="lb-rows"></div>
             </div>
-            <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnBackSelect" class="start-btn retry-hide" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnRetryBack" class="start-btn retry-only" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK</button>
           </div>
         </div>
 
@@ -704,6 +710,12 @@
         btnBack.addEventListener("click", goBack);
         btnBack.addEventListener("touchstart", goBack, {passive: false});
       }
+      const btnRetryBack = document.getElementById("btnRetryBack");
+      if (btnRetryBack) {
+        const rb = function(e) { e.preventDefault(); closeRetryMenu(); };
+        btnRetryBack.addEventListener("click", rb);
+        btnRetryBack.addEventListener("touchstart", rb, {passive: false});
+      }
       preloadBgm(); // タイトル画面は無音。音楽ファイルだけ先に読み込んでおく
       loadTitleBoard();
 
@@ -718,7 +730,11 @@
       [["btnA", true], ["btnB", false]].forEach(function(pr) {
         const el = document.getElementById(pr[0]);
         if (!el) return;
-        const h = function(e) { if (!confirmTitle) return; e.preventDefault(); e.stopPropagation(); answerTitleConfirm(pr[1]); };
+        const h = function(e) {
+          if (confirmTitle) { e.preventDefault(); e.stopPropagation(); answerTitleConfirm(pr[1]); return; }
+          if (retryLock) { e.preventDefault(); e.stopPropagation(); if (pr[0] === "btnB") closeRetryMenu(); return; }
+          if (pr[0] === "btnB" && gameOver && isPlaying && !isSaving && walletAddress && BILLING_ENABLED) { e.preventDefault(); e.stopPropagation(); openRetryMenu(); }   // ゲームオーバー後の B ボタン
+        };
         el.addEventListener("mousedown", h); el.addEventListener("touchstart", h, {passive: false});
       });
       const btnArea = document.getElementById("btnArea");
@@ -1510,6 +1526,7 @@
     let introPlayed = false;
 
     function startGame() { 
+      clearRetryMode();
       const overlay = document.getElementById("setupOverlay");
       if (overlay) overlay.style.display = "none";
       const rewardOverlay = document.getElementById("rewardOverlay");
@@ -1536,6 +1553,7 @@
     }
     
     function returnToTitle() {
+      clearRetryMode();
       confirmTitle = false;
       itemLife = false; itemPizza = false; itemMagnet = false; if (typeof refreshItemUI === 'function') refreshItemUI();
       bgmOff(); startPressed = false;   // タイトル画面に戻ったらBGMを消し、STARTボタンの状態も戻す
@@ -1623,9 +1641,27 @@
     }
     
     // 🚀 先行入力および跳躍処理を適用した triggerJump
+    let retryLock = false;   // true の間は、アイテム画面が開いている（ゲームのジャンプ・リプレイ・SELECTを無効にする）
+    function clearRetryMode() { retryLock = false; const so = document.getElementById("setupOverlay"); if (so) so.classList.remove("retry-mode"); }
+    function openRetryMenu() {   // ゲームオーバー後に B：アイテムを選んで、課金してリプレイ（ウォレット接続中だけ）
+      if (!(isPlaying && gameOver) || isSaving || isReviving || confirmTitle || retryLock) return;
+      if (!BILLING_ENABLED || !walletAddress) return;
+      if (Date.now() - gameOverAt < 700) return;
+      retryLock = true; startPressed = false;
+      const sb = document.getElementById("btnNormal"); if (sb) sb.classList.remove("pressed");
+      itemLife = false; itemPizza = false; itemMagnet = false; refreshItemUI();
+      try { walletMsg(DEFAULT_NOTE); } catch (e) {}
+      const so = document.getElementById("setupOverlay");
+      if (so) { so.classList.add("retry-mode"); so.style.display = "flex"; so.scrollTop = 0; }
+    }
+    function closeRetryMenu() {   // BACK：ゲームオーバー画面に戻る（支払い中・READY?の間は閉じない）
+      if (!retryLock || startPressed || readyPending) return;
+      clearRetryMode();
+      const so = document.getElementById("setupOverlay"); if (so) so.style.display = "none";
+    }
     let gameOverAt = 0;   // ゲームオーバーになった時刻（直後の連打・押しっぱなしでリプレイしないため）
     function triggerJump() { 
-      if (confirmTitle) return;
+      if (confirmTitle || retryLock) return;
       if (!isPlaying || isPaused || isReviving) return; 
       if (gameOver) { 
         if (isSaving || Date.now() - gameOverAt < 700) return;   // 保存中、またはゲームオーバーの直後（0.7秒）は、リプレイしない
@@ -1686,6 +1722,7 @@
     }
 
     function showLeaderboardScreen() {   // SELECTボタン：ポーズ中ならタイトルに戻る確認／ゲームオーバー画面ならタイトルへ
+      if (retryLock) return;   // アイテム画面が開いている間は、効かない
       if (gameOver) {
         if (isSaving) return;
         returnToTitle();
@@ -3020,8 +3057,15 @@
       ctx.save();
       ctx.textAlign = "center";
       ctx.fillStyle = "#ccc"; ctx.font = "bold 10px 'Courier New'";
-      ctx.fillText("A / SPACE : REPLAY", 120, 118);
-      ctx.fillText("SELECT    : RETURN TO TITLE", 120, 133);
+      if (BILLING_ENABLED && walletAddress) {   // ウォレット接続中：Bでアイテム付きリプレイも選べる
+        ctx.textAlign = "left";   // 3行の「:」をそろえるため、左そろえで書く
+        ctx.fillText("A / SPACE : REPLAY (FREE)", 33, 112);
+        ctx.fillStyle = "#fbbf24"; ctx.fillText("B         : REPLAY WITH ITEMS", 33, 124); ctx.fillStyle = "#ccc";
+        ctx.fillText("SELECT    : RETURN TO TITLE", 33, 136);
+      } else {
+        ctx.fillText("A / SPACE : REPLAY", 120, 118);
+        ctx.fillText("SELECT    : RETURN TO TITLE", 120, 133);
+      }
       ctx.restore();
     }
 
@@ -3047,6 +3091,12 @@
         else if (e.code === "KeyB" || e.code === "KeyX" || e.code === "Escape") answerTitleConfirm(false);
         return;
       }
+      if (retryLock) {   // アイテム画面が開いている間：B / X / Esc で閉じる。ほかのゲームのキーは無効
+        if (e.code === "KeyB" || e.code === "KeyX" || e.code === "Escape") { e.preventDefault(); closeRetryMenu(); }
+        else if (e.code === "Space" || e.code === "Enter" || e.code === "ArrowUp") e.preventDefault();
+        return;
+      }
+      if ((e.code === "KeyB" || e.code === "KeyX") && gameOver) { e.preventDefault(); openRetryMenu(); return; }   // ゲームオーバー後の B：アイテム付きでリプレイ
       if (e.code === "Space" || e.code === "ArrowUp") {
           e.preventDefault(); 
           if (!showLeaderboard) triggerJump(); 
