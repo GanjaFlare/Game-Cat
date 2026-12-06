@@ -101,6 +101,10 @@
     /* 🛒 アイテム選択（STARTの下） */
     .item-area { width: 100%; }
     .item-head { display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1.5px; color: #94a3b8; margin-bottom: 6px; text-align: left; }
+    /* 🔁 ゲームオーバー後の「アイテム付きでリプレイ」画面：タイトル画面のアイテムとSTARTだけを使い回す */
+    .retry-only { display: none; }
+    #setupOverlay.retry-mode .retry-only { display: block; }
+    #setupOverlay.retry-mode .retry-hide { display: none !important; }
     .item-once { font-size: 9px; letter-spacing: 0.3px; color: #fbbf24; font-weight: 700; text-align: right; }
     .item-note.err { color: #fca5a5; }
     .wallet-top { position: absolute; top: 14px; right: 14px; z-index: 20; }
@@ -258,8 +262,8 @@
 
 
         <div id="setupOverlay" class="overlay">
-          <div class="wallet-top"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
-          <div class="x-box">
+          <div class="wallet-top retry-hide"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
+          <div class="x-box retry-hide">
             <span class="x-at">@</span>
             <input type="text" id="xInput" maxlength="15" placeholder="X ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
             <span id="xClear" class="x-clear" title="Clear ID">×</span>
@@ -278,10 +282,11 @@
               <button id="switchNo" class="wallet-close" type="button">NO</button>
             </div>
           </div>
-          <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
+          <div class="retry-hide" style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
             <h1 class="title-glow" style="font-size: 26px; margin-bottom: 5px;">MINING RUSH</h1>
           </div>
-          <canvas id="titleCanvas" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <canvas id="titleCanvas" class="retry-hide" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <div class="retry-only lb-title" style="font-size: 14px; margin-bottom: 10px;">REPLAY WITH ITEMS</div>
           <div class="mode-buttons">
             <div class="item-area">
               <div class="item-head"><span>ITEMS</span><span class="item-once">One-time use: gone after 1 play</span></div>
@@ -308,11 +313,12 @@
               <div id="walletMsg" class="item-note"></div>
             </div>
             <button id="btnMineStart" class="start-btn normal-btn">FREE PLAY</button>
-            <div class="lb-panel">
+            <div class="lb-panel retry-hide">
               <div class="lb-title">HIGH SCORES</div>
               <div id="lbRows" class="lb-rows"></div>
             </div>
-            <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnBackSelect" class="start-btn retry-hide" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnRetryBack" class="start-btn retry-only" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK</button>
           </div>
         </div>
 
@@ -1256,23 +1262,37 @@ function podium(){
   cols.forEach((c,i)=>R(0,i*18,W,18,cols[(i+o)%8]));
   if(clear){g.globalAlpha=.22;for(let i=0;i<12;i++){const a=i*Math.PI/6+af*.03;for(let n=4;n<34;n++){const d=n*6;R(120+Math.cos(a)*d-2,100+Math.sin(a)*d-2,5,5,'#ffee55')}}g.globalAlpha=1}
   [[10,8],[40,20],[90,5],[150,12],[200,9],[225,24],[180,30]].forEach(p=>R(p[0],p[1],1,1,'#fff'));
-  R(0,146,W,14,'#3a2a5a');
-  const X=[120,72,168],TP=[100,112,120],BC=['#e8b830','#c0c8d4','#c07838'],pr=rank.indexOf(ch[0]);
+  const PY=(!win||clear)?-12:0;   // 1回のプレイが終わった画面は、表彰台を少し上げて、下に操作の説明を出す
+  R(0,146+PY,W,14-PY,'#3a2a5a');
+  const X=[120,72,168],TP=[100+PY,112+PY,120+PY],BC=['#e8b830','#c0c8d4','#c07838'],pr=rank.indexOf(ch[0]);
   rank.forEach((c,r)=>{
-    const gr=Math.min(1,Math.max(0,(pf-(2-r)*25)/20)),top=146-(146-TP[r])*gr;
-    R(X[r]-20,top,40,146-top,BC[r]);R(X[r]-20,top,40,2,'#fff');
+    const gr=Math.min(1,Math.max(0,(pf-(2-r)*25)/20)),top=146+PY-(146+PY-TP[r])*gr;
+    R(X[r]-20,top,40,146+PY-top,BC[r]);R(X[r]-20,top,40,2,'#fff');
     if(gr>=1)T(String(r+1),X[r],TP[r]+8,'#000',3,'c',null);
-    const jmp=(r===0&&pf>120)?Math.abs(Math.sin((pf-120)*.13))*(clear?18:14):(clear&&pf>90?Math.abs(Math.sin((pf-90)*.13+r))*12:0);
+    const jmp=(r===0&&pf>120)?Math.abs(Math.sin((pf-120)*.13))*(clear?18:(win?14:8)):(clear&&pf>90?Math.abs(Math.sin((pf-90)*.13+r))*12:0);
     drawCh(c.k,X[r],Math.round(top-jmp),0,false);
   });
-  if(pf>60)T('YOU',X[pr],TP[pr]-60,'#ffee55');
+  if(pf>60&&!(clear&&pr===0))T('YOU',X[pr],TP[pr]-60,'#ffee55');
   if(pf>80){
     if(clear){T('ALL ROUNDS CLEAR!!',120,4,COL[(af>>2)%COL.length],2);T('CONGRATULATIONS!!',120,16,COL[((af>>2)+3)%COL.length],2)}
     else if(win){T('YOU WIN!',120,6,(af>>3)&1?'#ffd700':'#fff',3);T('ROUND '+round+' CLEAR!',120,26,'#fff',2)}
-    else{T('GAME OVER',120,6,'#ff4a4a',3);T('YOU: '+['1ST','2ND','3RD'][pr],120,24,'#fff',2);T('REACHED ROUND '+round,120,38,'#ffd700')}
+    else{T('GAME OVER',120,6,'#ff4a4a',3);T('YOU: '+['1ST','2ND','3RD'][pr],120,24,'#fff',2);T('REACHED ROUND '+round,120,36,'#ffd700')}
   }
-  if(saveMsg)T(saveMsg,120,136,'#ccc');
-  if(pf>40){const w=performance.now()<lock||isSaving;T(isSaving?'SAVING SCORE...':w?'WAIT...':clear?'TAP TO PLAY AGAIN':win?'TAP FOR ROUND '+(round+1):'TAP TO RETRY',120,150,w?'#888':clear?COL[(af>>2)%COL.length]:'#fff')}
+  if(saveMsg)T(saveMsg,120,128,'#ccc');
+  if(pf>40){
+    const runEnd=(!win||clear),now=performance.now();
+    if(isSaving)T('SAVING SCORE...',120,148,'#ccc');
+    else if(now<lock)T('WAIT...',120,148,'#888');
+    else if(runEnd){   // ゲームオーバー／全クリア：操作の説明（GAME CAT共通の文言と配置）
+      g.fillStyle='#ccc';g.font="bold 10px 'Courier New'";
+      if(BILLING_ENABLED&&walletAddress){   // ウォレット接続中：Bでアイテム付きリプレイも選べる
+        g.textAlign='left';
+        g.fillText('A / SPACE : REPLAY (FREE)',33,141);
+        g.fillStyle='#fbbf24';g.fillText('B         : REPLAY WITH ITEMS',33,150);g.fillStyle='#ccc';
+        g.fillText('SELECT    : RETURN TO TITLE',33,159)}
+      else{g.textAlign='center';g.fillText('A / SPACE : REPLAY',120,146);g.fillText('SELECT    : RETURN TO TITLE',120,156)}
+      g.textAlign='left'}
+    else T('TAP FOR ROUND '+(round+1),120,150,'#fff')}
 }
 function draw(){
   g.save();if(shake>0){g.translate((Math.random()*4-2)|0,(Math.random()*4-2)|0);shake--}
@@ -1318,8 +1338,23 @@ try{updateStartLabel()}catch(e){}
 loadTitleBoard();callGasApi("startSession").catch(function(){});   // 起動時にボードを読み、サーバーを軽く起こしておく
 
 /* ---------- タイトル／スタート／ポーズ ---------- */
+/* ===== ゲームオーバー後の「アイテム付きリプレイ」（A＝無料／B＝アイテムを選んで課金。ウォレット接続中だけ）===== */
+let retryMenu=false;   // true の間は、アイテム画面が開いている（ジャンプ・ポーズ・SELECTはタイトル画面と同じく無効）
+const runEnded=()=>st==='PODIUM'&&(!win||clear);   // 1回のプレイが終わった（ゲームオーバー／全クリア）
+function clearRetryMode(){retryMenu=false;ov.classList.remove('retry-mode')}
+function openRetryMenu(){
+  if(!runEnded()||isSaving||paused||confirmT||retryMenu||ov.style.display!=='none')return;
+  if(!BILLING_ENABLED||!walletAddress)return;
+  if(performance.now()<lock)return;
+  retryMenu=true;startPressed=false;
+  const sb=$('btnMineStart');if(sb)sb.classList.remove('pressed');
+  resetItems();try{walletMsg(DEFAULT_NOTE)}catch(e){}
+  ov.classList.add('retry-mode');ov.style.display='flex';ov.scrollTop=0}
+function closeRetryMenu(){   // BACK：ゲームオーバー画面に戻る（支払い中は閉じない）
+  if(!retryMenu||startPressed)return;
+  clearRetryMode();ov.style.display='none'}
 function returnToTitle(){
-  paused=false;confirmT=false;resetItems();bgmOff();startPressed=false;
+  clearRetryMode();paused=false;confirmT=false;resetItems();bgmOff();startPressed=false;
   $('btnMineStart').classList.remove('pressed');st='TITLE';P=[];rollTitle();ov.style.display='flex';loadTitleBoard()}
 function beginRun(){round=1;runAv=null;newGame()}
 function pressStart(e){
@@ -1330,7 +1365,7 @@ function pressStart(e){
   Promise.resolve(purchaseItems()).then(ok=>{
     if(!ok){startPressed=false;b.classList.remove('pressed');return}
     setTimeout(()=>{
-      ov.style.display='none';beginRun();
+      clearRetryMode();ov.style.display='none';beginRun();
       if(selectedItemIds().length>0){try{window.focus()}catch(e){}st='READY'}   // 課金したときだけ：1回タップするまで始めない（BGMもそのとき開始）
       else bgmOn()},380)})}
 function readyStart(){if(st!=='READY')return;unlockAudio();bgmOn();st='ROUND';rc=0}
@@ -1363,13 +1398,23 @@ $('btnBackSelect').addEventListener('click',e=>{e.preventDefault();stopBgmAndClo
 $('btnBackSelect').addEventListener('touchstart',e=>{e.preventDefault();stopBgmAndClose();location.href='../'},{passive:false});
 $('btnSelect').addEventListener('click',onSelect);$('btnSelect').addEventListener('touchstart',e=>{e.preventDefault();onSelect()},{passive:false});
 $('btnStart').addEventListener('click',togglePause);$('btnStart').addEventListener('touchstart',e=>{e.preventDefault();togglePause()},{passive:false});
-[['btnA',true],['btnB',false]].forEach(a=>{const el=$(a[0]);if(!el)return;const h=e=>{if(!confirmT)return;e.preventDefault();e.stopPropagation();answerTitleConfirm(a[1])};
-  el.addEventListener('pointerdown',h)});
+[['btnA',true],['btnB',false]].forEach(a=>{const el=$(a[0]);if(!el)return;const h=e=>{
+    if(confirmT){e.preventDefault();e.stopPropagation();answerTitleConfirm(a[1]);return}
+    if(retryMenu){e.preventDefault();e.stopPropagation();if(a[0]==='btnB')closeRetryMenu();return}
+    if(a[0]==='btnB'&&runEnded()){e.preventDefault();e.stopPropagation();openRetryMenu()}};   // ゲームオーバー画面のBは、リプレイを始めない（ウォレット接続中ならアイテム画面）
+  el.addEventListener('pointerdown',h)})
+{const rb=$('btnRetryBack');if(rb){const f=e=>{e.preventDefault();closeRetryMenu()};rb.addEventListener('click',f);rb.addEventListener('touchstart',f,{passive:false})}};
 addEventListener('pointerdown',e=>{if(st==='READY'&&!paused){if(e.target&&e.target.id==='btnMusicToggle')return;e.preventDefault();readyStart()}});   // 画面のどこをタップしても始められる
 ['gameCanvas','btnArea'].forEach(id=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();act2()}));
 addEventListener('keydown',e=>{
-  if(e.target&&e.target.id==='xInput')return;   // X ID入力中は、ゲームのキー操作を無効にする
+  if(e.target&&e.target.id==='xInput')return;
+  if(e.repeat&&['Space','Enter','KeyA','KeyZ','KeyB','KeyX','KeyM','Backspace'].indexOf(e.code)>=0){e.preventDefault();return}   // 押しっぱなしでは、何も起きない   // X ID入力中は、ゲームのキー操作を無効にする
   if(confirmT){e.preventDefault();if(e.code==='KeyA'||e.code==='KeyZ')answerTitleConfirm(true);else if(e.code==='KeyB'||e.code==='KeyX'||e.code==='Escape')answerTitleConfirm(false);return}
+  if(retryMenu){   // アイテム画面が開いている間：B / X / Esc で閉じる。ほかのゲームのキーは無効
+    if(e.code==='KeyB'||e.code==='KeyX'||e.code==='Escape'){e.preventDefault();closeRetryMenu()}
+    else if(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp'||e.code==='ArrowDown')e.preventDefault();
+    return}
+  if((e.code==='KeyB'||e.code==='KeyX')&&runEnded()){e.preventDefault();openRetryMenu();return}   // ゲームオーバー後の B：アイテム付きでリプレイ
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)act2()}
   if(e.code==='ArrowUp'||e.code==='ArrowDown'){e.preventDefault();camDir=e.code==='ArrowUp'?-1:1}   // 上：スタート側へ／下：ゴール側へ（押している間、動く）
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();camMan=false}   // 左右：主人公の追いかけに戻る
