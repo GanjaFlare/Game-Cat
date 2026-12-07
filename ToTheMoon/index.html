@@ -1037,9 +1037,10 @@ function renderTitleBoard(){
   box.textContent='';
   const d=ranking;
   if(!d||!d.length){const e=document.createElement('div');e.className='lb-empty';e.textContent=(dataLoaded||USE_DUMMY_DATA||lbFailed)?'No data yet':'Loading...';box.appendChild(e);return}
-  d.slice(0,5).forEach(function(r){
+  const ORD=['1st','2nd','3rd','4th','5th'];
+  d.slice(0,5).forEach(function(r,i){
     const row=document.createElement('div');row.className='lb-row';
-    const l=document.createElement('span');l.textContent=lbName(r.addr);
+    const l=document.createElement('span');l.textContent=ORD[i]+': '+lbName(r.addr);
     const v=document.createElement('span');v.className='v';v.textContent=fmt(r.amt)+' WFLR';
     row.appendChild(l);row.appendChild(v);box.appendChild(row);
   });
