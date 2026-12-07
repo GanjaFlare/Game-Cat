@@ -140,6 +140,7 @@
     .lb-rows { border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 8px; padding: 6px 10px; min-height: 90px; box-sizing: border-box; text-align: left; }
     .lb-row { display: flex; justify-content: space-between; gap: 8px; font-family: 'Courier New', monospace; font-weight: 700; font-size: 11px; line-height: 15px; color: #fff; }
     .lb-row .v { color: #ffd700; white-space: nowrap; }
+    .lb-row .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* 長い名前は「…」で省略する */
     .lb-empty { text-align: center; color: #94a3b8; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; padding-top: 30px; }
     .item-note { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9px; color: #94a3b8; margin-top: 6px; text-align: center; }
     .dpad { position: absolute; left: 35px; bottom: 180px; width: 80px; height: 80px; cursor: pointer; z-index: 5; }
@@ -547,10 +548,11 @@
       box.textContent = "";
       const d = lbData;
       if (!d || !d.length) { const e = document.createElement("div"); e.className = "lb-empty"; e.textContent = d ? "No data yet" : "Loading..."; box.appendChild(e); return; }
-      d.slice(0, 5).forEach(function(r) {   // ベスト5まで
+      const RANKS = ["1st", "2nd", "3rd", "4th", "5th"];
+      d.slice(0, 5).forEach(function(r, i) {   // ベスト5まで。「1st: 名前　点数 PTS」の形
         const row = document.createElement("div"); row.className = "lb-row";
-        const l = document.createElement("span"); l.textContent = lbName(r[0]);
-        const v = document.createElement("span"); v.className = "v"; v.textContent = r[1] + (r[2] ? " (" + r[2] + ")" : "");
+        const l = document.createElement("span"); l.className = "n"; l.textContent = RANKS[i] + ": " + lbName(r[0]);
+        const v = document.createElement("span"); v.className = "v"; v.textContent = r[1] + " PTS" + (r[2] ? " (" + r[2] + ")" : "");
         row.appendChild(l); row.appendChild(v); box.appendChild(row);
       });
     }
