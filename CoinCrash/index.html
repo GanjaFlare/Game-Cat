@@ -215,6 +215,10 @@
     #gameCanvas { display: block; }
     #gameWrap { position: relative; transform-origin: 50% 50%; }
     #gameWrap.zoom { transform: scale(1.36); z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,0.7); }
+    /* 🔁 ゲームオーバー後の「アイテム付きでリプレイ」画面：タイトル画面のアイテムとSTARTだけを使い回す */
+    .retry-only { display: none; }
+    #setupOverlay.retry-mode .retry-only { display: block; }
+    #setupOverlay.retry-mode .retry-hide { display: none !important; }
     /* 🔤 SCORE・TIMEの文字は、ドット絵ではなく、ブラウザの文字で重ねる（スマホで縮小されても、くっきり見える） */
     #hudText { position: absolute; left: 4px; top: 4px; width: 240px; height: 160px; pointer-events: none; display: none; font-family: 'Courier New', Courier, monospace; font-weight: 700; }
     #hudText span { position: absolute; white-space: nowrap; }
@@ -270,8 +274,8 @@
         </div>
 
         <div id="setupOverlay" class="overlay">
-          <div class="wallet-top"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
-          <div class="x-box">
+          <div class="wallet-top retry-hide"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
+          <div class="x-box retry-hide">
             <span class="x-at">@</span>
             <input type="text" id="xInput" maxlength="15" placeholder="X ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
             <span id="xClear" class="x-clear" title="Clear ID">×</span>
@@ -290,10 +294,11 @@
               <button id="switchNo" class="wallet-close" type="button">NO</button>
             </div>
           </div>
-          <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
+          <div class="retry-hide" style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
             <h1 class="title-glow" style="font-size: 26px; margin-bottom: 5px;">COIN CRASH</h1>
           </div>
-          <canvas id="titleWalkCanvas" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <canvas id="titleWalkCanvas" class="retry-hide" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <div class="retry-only lb-title" style="font-size: 14px; margin-bottom: 10px;">REPLAY WITH ITEMS</div>
           <div class="mode-buttons">
             <div class="item-area">
               <div class="item-head"><span>ITEMS</span><span class="item-once">One-time use: gone after 1 play</span></div>
@@ -320,11 +325,12 @@
               <div id="walletMsg" class="item-note"></div>
             </div>
             <button id="btnNormal" class="start-btn normal-btn">FREE PLAY</button>
-            <div class="lb-panel">
+            <div class="lb-panel retry-hide">
               <div class="lb-title">HIGH SCORES</div>
               <div id="lbRows" class="lb-rows"></div>
             </div>
-            <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnBackSelect" class="start-btn retry-hide" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnRetryBack" class="start-btn retry-only" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK</button>
           </div>
         </div>
 
@@ -395,6 +401,24 @@
     let isMusicOn = true;
     let isReviving = false, showLeaderboard = false, gameOverAt = 0, newBestFlag = false;
     let itemRandom = false, itemTime = false, itemDrink = false;   // 🛒 アイテム：ランダムアイテム／時間ブースト／ブースタードリンク
+    let retryLock = false;   // true の間は、アイテム画面が開いている（リプレイ・SELECT・キー操作を無効にする）
+    function clearRetryMode() { retryLock = false; const so = document.getElementById("setupOverlay"); if (so) so.classList.remove("retry-mode"); }
+    function openRetryMenu() {   // ゲームオーバー後に B：アイテムを選んで、課金してリプレイ（ウォレット接続中だけ）
+      if (!(isPlaying && gameOver) || isSaving || isReviving || confirmTitle || retryLock || readyPending) return;
+      if (!BILLING_ENABLED || !walletAddress) return;
+      if (Date.now() - gameOverAt < 700) return;
+      retryLock = true; startPressed = false;
+      const sb = document.getElementById("btnNormal"); if (sb) sb.classList.remove("pressed");
+      itemRandom = false; itemTime = false; itemDrink = false; refreshItemUI();
+      try { walletMsg(DEFAULT_NOTE); } catch (e) {}
+      const so = document.getElementById("setupOverlay");
+      if (so) { so.classList.add("retry-mode"); so.style.display = "flex"; so.scrollTop = 0; }
+    }
+    function closeRetryMenu() {   // BACK：ゲームオーバー画面に戻る（支払い中・READY?の間は閉じない）
+      if (!retryLock || startPressed || readyPending) return;
+      clearRetryMode();
+      const so = document.getElementById("setupOverlay"); if (so) so.style.display = "none";
+    }
 
     // 🎵 BGM: Web Audio APIで隙間なくループ再生（スマホ対応・ページを離れるときに確実に止める）
     const BGM_URL = "../iwashiro_saezuri.mp3";
@@ -1414,10 +1438,11 @@
       window.addEventListener("pointerup", function(e) { delete drags[e.pointerId]; });
       window.addEventListener("pointercancel", function(e) { delete drags[e.pointerId]; });
     })();
-    function padPress() { if (confirmTitle || readyPending) return; if (gameOver) replay(); }   // 十字キー・A/Bボタン：ゲームオーバー画面では、もう一度あそぶ
+    function padPress() { if (confirmTitle || readyPending || retryLock) return; if (gameOver) replay(); }   // 十字キー・A/Bボタン：ゲームオーバー画面では、もう一度あそぶ
     function handleDpadClick() { padPress(); }
     function triggerJump() { padPress(); }
     function replay() {
+      if (retryLock) return;
       if (isSaving || Date.now() - gameOverAt < 700) return;   // 保存中、またはゲームオーバーの直後（0.7秒）は、リプレイしない
       const sm = document.getElementById("statusMessage"); if (sm) sm.innerText = "";
       startGame();
@@ -1444,10 +1469,12 @@
       const sm = document.getElementById("statusMessage"); if (sm) { sm.innerText = ""; sm.style.color = "#333"; }
     }
     function startGame() {
+      clearRetryMode();
       const overlay = document.getElementById("setupOverlay"); if (overlay) overlay.style.display = "none";
       resetGame(); isPlaying = true; render();
     }
     function returnToTitle() {
+      clearRetryMode();
       confirmTitle = false;
       itemRandom = false; itemTime = false; itemDrink = false; if (typeof refreshItemUI === "function") refreshItemUI();
       bgmOff(); startPressed = false;
@@ -1459,7 +1486,7 @@
       isPlaying = false; gameOver = false;
     }
     function finishPlay() {   // 時間切れ
-      gameOver = true; phase = "over"; gameOverAt = Date.now(); isSaving = true; sels = []; drags = {}; swaps = []; armed = -1;
+      gameOver = true; phase = "over"; gameOverAt = Date.now(); isSaving = true; sels = []; drags = {}; swaps = []; armed = -1; msg = ""; msgT = 0;   // 吹き出しは消す
       render(); updateHudDom(); sfxOver();
       showGameOverUI();
     }
@@ -1563,6 +1590,7 @@
       });
     }
     function showLeaderboardScreen() {   // SELECTボタン：ポーズ中ならタイトルに戻る確認／ゲームオーバー画面ならタイトルへ
+      if (retryLock) return;   // アイテム画面が開いている間は、効かない
       if (gameOver) {
         if (isSaving) return;
         returnToTitle();
@@ -1759,8 +1787,15 @@
       ctx.save();
       ctx.textAlign = "center";
       ctx.fillStyle = "#ccc"; ctx.font = "bold 10px 'Courier New'";
-      ctx.fillText("A / SPACE : REPLAY", 120, 118);
-      ctx.fillText("SELECT    : RETURN TO TITLE", 120, 133);
+      if (BILLING_ENABLED && walletAddress) {   // ウォレット接続中：Bでアイテム付きリプレイも選べる
+        ctx.textAlign = "left";   // 3行の「:」をそろえるため、左そろえで書く
+        ctx.fillText("A / SPACE : REPLAY (FREE)", 33, 106);   // （コインクラッシュは、下の帯のHUDがあるので、メモの位置より6px上）
+        ctx.fillStyle = "#fbbf24"; ctx.fillText("B         : REPLAY WITH ITEMS", 33, 118); ctx.fillStyle = "#ccc";
+        ctx.fillText("SELECT    : RETURN TO TITLE", 33, 130);
+      } else {
+        ctx.fillText("A / SPACE : REPLAY", 120, 118);
+        ctx.fillText("SELECT    : RETURN TO TITLE", 120, 133);
+      }
       ctx.restore();
     }
 
@@ -1808,6 +1843,12 @@
         btnBack.addEventListener("click", goBack);
         btnBack.addEventListener("touchstart", goBack, {passive: false});
       }
+      const btnRetryBack = document.getElementById("btnRetryBack");
+      if (btnRetryBack) {
+        const rb = function(e) { e.preventDefault(); closeRetryMenu(); };
+        btnRetryBack.addEventListener("click", rb);
+        btnRetryBack.addEventListener("touchstart", rb, {passive: false});
+      }
       preloadBgm(); // タイトル画面は無音。音楽ファイルだけ先に読み込んでおく
       loadTitleBoard();
 
@@ -1822,7 +1863,11 @@
       [["btnA", true], ["btnB", false]].forEach(function(pr) {
         const el = document.getElementById(pr[0]);
         if (!el) return;
-        const h = function(e) { if (!confirmTitle) return; e.preventDefault(); e.stopPropagation(); answerTitleConfirm(pr[1]); };
+        const h = function(e) {
+          if (confirmTitle) { e.preventDefault(); e.stopPropagation(); answerTitleConfirm(pr[1]); return; }
+          if (retryLock) { e.preventDefault(); e.stopPropagation(); if (pr[0] === "btnB") closeRetryMenu(); return; }
+          if (pr[0] === "btnB" && gameOver && isPlaying && !isSaving && walletAddress && BILLING_ENABLED) { e.preventDefault(); e.stopPropagation(); openRetryMenu(); }   // ゲームオーバー後の B ボタン
+        };
         el.addEventListener("mousedown", h); el.addEventListener("touchstart", h, {passive: false});
       });
       const btnArea = document.getElementById("btnArea");
@@ -1874,6 +1919,12 @@
         else if (e.code === "KeyB" || e.code === "KeyX" || e.code === "Escape") answerTitleConfirm(false);
         return;
       }
+      if (retryLock) {   // アイテム画面が開いている間：B / X / Esc で閉じる。ほかのゲームのキーは無効
+        if (e.code === "KeyB" || e.code === "KeyX" || e.code === "Escape") { e.preventDefault(); closeRetryMenu(); }
+        else if (e.code === "Space" || e.code === "Enter" || e.code === "ArrowUp") e.preventDefault();
+        return;
+      }
+      if ((e.code === "KeyB" || e.code === "KeyX") && gameOver) { e.preventDefault(); openRetryMenu(); return; }   // ゲームオーバー後の B：アイテム付きでリプレイ
       if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyA" || e.code === "KeyZ") { e.preventDefault(); padPress(); }
       if (e.code === "Enter") togglePause();
       if (e.code === "KeyM" || e.code === "Backspace") showLeaderboardScreen();
