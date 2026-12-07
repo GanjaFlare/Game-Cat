@@ -101,6 +101,10 @@
     /* 🛒 アイテム選択（STARTの下） */
     .item-area { width: 100%; }
     .item-head { display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1.5px; color: #94a3b8; margin-bottom: 6px; text-align: left; }
+    /* 🔁 ゲームオーバー後の「アイテム付きでリプレイ」画面：タイトル画面のアイテムとSTARTだけを使い回す */
+    .retry-only { display: none; }
+    #setupOverlay.retry-mode .retry-only { display: block; }
+    #setupOverlay.retry-mode .retry-hide { display: none !important; }
     .item-once { font-size: 9px; letter-spacing: 0.3px; color: #fbbf24; font-weight: 700; text-align: right; }
     .item-note.err { color: #fca5a5; }
     .wallet-top { position: absolute; top: 14px; right: 14px; z-index: 20; }
@@ -263,8 +267,8 @@
         </div>
 
                 <div id="setupOverlay" class="overlay">
-          <div class="wallet-top"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
-          <div class="x-box">
+          <div class="wallet-top retry-hide"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
+          <div class="x-box retry-hide">
             <span class="x-at">@</span>
             <input type="text" id="xInput" maxlength="15" placeholder="X ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
             <span id="xClear" class="x-clear" title="Clear ID">×</span>
@@ -283,10 +287,11 @@
               <button id="switchNo" class="wallet-close" type="button">NO</button>
             </div>
           </div>
-          <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
+          <div class="retry-hide" style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
             <h1 class="pd-title" style="font-size: 30px; margin-bottom: 5px;">POLICE DOG</h1>
           </div>
-          <canvas id="titleWalkCanvas" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <canvas id="titleWalkCanvas" class="retry-hide" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 8px;"></canvas>
+          <div class="retry-only lb-title" style="font-size: 14px; margin-bottom: 10px;">REPLAY WITH ITEMS</div>
           <div class="mode-buttons">
             <div class="item-area">
               <div class="item-head"><span>ITEMS</span><span class="item-once">One-time use: gone after 1 play</span></div>
@@ -313,11 +318,12 @@
               <div id="walletMsg" class="item-note"></div>
             </div>
             <button id="btnNormal" class="start-btn normal-btn">FREE PLAY</button>
-            <div class="lb-panel">
+            <div class="lb-panel retry-hide">
               <div class="lb-title">HIGH SCORES</div>
               <div id="lbRows" class="lb-rows"></div>
             </div>
-            <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnBackSelect" class="start-btn retry-hide" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK TO GAME SELECT</button>
+            <button id="btnRetryBack" class="start-btn retry-only" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&lt; BACK</button>
           </div>
         </div>
 
@@ -893,6 +899,8 @@
     let itemSpring = false, itemClover = false, itemRobo = false;   // タイトルで選んだアイテム（1回きり）
     const run = { spring: false, clover: false, robo: false };       // 今回のプレイで有効なアイテム
     let confirmTitle = false;   // 「タイトルに戻る？」確認中
+    let gameOverAt = 0;         // ゲームオーバー／クリアになった時刻（直後の連打・押しっぱなしでリプレイしないため）
+    let retryLock = false;      // true の間は、アイテム画面が開いている（ジャンプ・リプレイ・SELECTを無効にする）
     let lastReadyStart = 0;     // 課金後の「タップ待ち」から始まった時刻（その1タップで、ジャンプやポーズが誤作動しないように）
     let sessionToken = "", isSaving = false, saveFailed = false;   // ランキング：ワンタイムトークン／保存中／保存失敗
     let deathMode = false;   // 2段階目（Death mode）に入ったか
@@ -903,7 +911,7 @@
       mode = 'intro'; t = 0; fightT = 0; paused = false; shake = 0; flashA = 0;
       run.spring = itemSpring; run.clover = itemClover; run.robo = itemRobo;   // アイテムは使い切り：このプレイ限り
       itemSpring = itemClover = itemRobo = false; try { refreshItemUI(); } catch (e) {}
-      confirmTitle = false;
+      confirmTitle = false; clearRetryMode();
       sessionToken = ""; isSaving = false; saveFailed = false; if (playMode() !== "guest") requestNewSessionToken();   // ランキング用：プレイ開始のたびに新しいトークンを発行（ゲストは不要）
       cat.hpMax = run.robo ? LIFE_MAX * 2 : LIFE_MAX; cat.hp = cat.hpMax; cat.healQ = 0; cat.dead = false; cat.y = CAT_REST; cat.vy = 0; cat.jumpBuf = 0; cat.hitFlash = 0; cat.gauge = 0; cat.charge = 0; cat.laserT = 0; cat.glint = 0; cat.nitro = 0; cat.pop = 0; cat.powerFlash = 0;
       deathMode = false; dog.healQ = 0; dog.spirit = false; dog.angry = false;
@@ -915,6 +923,7 @@
       stopNitroSound();
     }
     function startGame() {
+      clearRetryMode();
       resetGame();
       bgmOn();
     }
@@ -1342,8 +1351,15 @@
         ctx.fillText('NOW SAVING SCORE' + '...'.slice(0, 1 + Math.floor(frameCount / 14) % 3), 108, 122);
       } else {
         ctx.fillStyle = '#ccc'; ctx.font = "bold 10px 'Courier New'";
-        ctx.fillText('A / SPACE : REPLAY', 120, 118);
-        ctx.fillText('SELECT    : RETURN TO TITLE', 120, 133);
+        if (BILLING_ENABLED && walletAddress) {   // ウォレット接続中：Bでアイテム付きリプレイも選べる
+          ctx.textAlign = 'left';   // 3行の「:」をそろえるため、左そろえで書く
+          ctx.fillText('A / SPACE : REPLAY (FREE)', 33, 112);
+          ctx.fillStyle = '#fbbf24'; ctx.fillText('B         : REPLAY WITH ITEMS', 33, 124); ctx.fillStyle = '#ccc';
+          ctx.fillText('SELECT    : RETURN TO TITLE', 33, 136);
+        } else {
+          ctx.fillText('A / SPACE : REPLAY', 120, 118);
+          ctx.fillText('SELECT    : RETURN TO TITLE', 120, 133);
+        }
         if (saveFailed) {
           ctx.font = "bold 8px 'Courier New'";
           ctx.fillText('SCORE MAY NOT BE SAVED', 120, 147);
@@ -1437,6 +1453,23 @@
       rings.push({ cx: 34, cy: GROUND, r: 1, a: 0.8, w: 2, c: '255,255,255', grow: 0.55, ell: 0.22 });
       for (let i = 0; i < 8; i++) parts.push({ x: 34 + (Math.random() - 0.5) * 6, y: GROUND - 1, vx: (i % 2 ? 1 : -1) * (0.4 + Math.random() * 0.9), vy: -(0.1 + Math.random() * 0.5), g: 0.04, life: 12 + Math.random() * 6, size: 2, color: ['#bae6fd', '#7dd3fc', '#ffffff'][i % 3] });
     }
+    function clearRetryMode() { retryLock = false; const so = document.getElementById("setupOverlay"); if (so) so.classList.remove("retry-mode"); }
+    function openRetryMenu() {   // ゲームオーバー後に B：アイテムを選んで、課金してリプレイ（ウォレット接続中だけ）
+      if (!(mode === 'gameover' || mode === 'clear') || isSaving || confirmTitle || retryLock) return;
+      if (!BILLING_ENABLED || !walletAddress) return;
+      if (Date.now() - gameOverAt < 700) return;
+      retryLock = true; startPressed = false;
+      const sb = document.getElementById("btnNormal"); if (sb) sb.classList.remove("pressed");
+      itemSpring = false; itemClover = false; itemRobo = false; refreshItemUI();
+      try { walletMsg(DEFAULT_NOTE); } catch (e) {}
+      const so = document.getElementById("setupOverlay");
+      if (so) { so.classList.add("retry-mode"); so.style.display = "flex"; so.scrollTop = 0; }
+    }
+    function closeRetryMenu() {   // BACK：ゲームオーバー画面に戻る（支払い中・READY?の間は閉じない）
+      if (!retryLock || startPressed || mode === 'ready') return;
+      clearRetryMode();
+      const so = document.getElementById("setupOverlay"); if (so) so.style.display = "none";
+    }
     function startFromReady() {   // 課金後のタップ待ちから、ゲーム開始（このタップで、ゲーム画面に操作の対象が戻る）
       if (mode !== 'ready') return;
       lastReadyStart = Date.now();
@@ -1444,11 +1477,11 @@
       mode = 'intro'; t = 0;
     }
     function triggerJump() {
-      if (confirmTitle) return;
+      if (confirmTitle || retryLock) return;
       if (mode === 'ready') { startFromReady(); return; }
       if (Date.now() - lastReadyStart < 300) return;   // 開始のタップが、そのままジャンプにならないように
       if (mode === 'title') return;
-      if (mode === 'clear' || mode === 'gameover') { if (t > 70 && !isSaving) startGame(); return; }
+      if (mode === 'clear' || mode === 'gameover') { if (t > 70 && !isSaving && Date.now() - gameOverAt >= 700) startGame(); return; }   // 保存中、またはゲームオーバーの直後（0.7秒）は、リプレイしない
       if (mode === 'catdie') return;
       if (paused || mode === 'boom') return;
       if (cat.y >= CAT_REST) doJump(); else cat.jumpBuf = 10;
@@ -1460,8 +1493,10 @@
     }
     function stopNitroSoundSoft() { /* ニトロ音は短いのでそのまま */ }
     function togglePause() {
+      if (retryLock) return;
       if (Date.now() - lastReadyStart < 300) return; if (mode === 'title' || mode === 'clear' || mode === 'boom' || mode === 'catdie' || mode === 'gameover' || mode === 'ready') return; setPaused(!paused); confirmTitle = false; }
     function selectPressed() {
+      if (retryLock) return;   // アイテム画面が開いている間は、効かない
       if (mode === 'ready' || Date.now() - lastReadyStart < 300) return;   // 支払い済みのアイテムを失わないため   // SELECT：ポーズ中なら「タイトルに戻る？」確認／クリア・ゲームオーバー画面ならタイトルへ
       if (mode === 'clear' || mode === 'gameover') { if (isSaving) return; showTitle(); return; }
       if (confirmTitle) return;
@@ -1487,6 +1522,7 @@
       send(true);
     }
     function showTitle() {
+      clearRetryMode();
       try { loadTitleBoard(); } catch (e) {}
       bgmOff(); stopNitroSound();
       mode = 'title'; paused = false; confirmTitle = false; startPressed = false;
@@ -1537,6 +1573,12 @@
       const goBack = function(e) { e.preventDefault(); stopBgmAndClose(); window.location.href = BACK_URL; };
       back.addEventListener("click", goBack);
       back.addEventListener("touchstart", goBack, { passive: false });
+      const btnRetryBack = document.getElementById("btnRetryBack");
+      if (btnRetryBack) {
+        const rb = function(e) { e.preventDefault(); closeRetryMenu(); };
+        btnRetryBack.addEventListener("click", rb);
+        btnRetryBack.addEventListener("touchstart", rb, { passive: false });
+      }
       preloadBgm();   // タイトル画面は無音。音楽ファイルだけ先に読み込んでおく
       callGasApi("startSession").catch(function() {});   // GASを軽く起こしておく（結果は使わない）
       loadTitleBoard();
@@ -1546,7 +1588,11 @@
       // 確認中は、AボタンがYES、BボタンがNO（確認中でなければ、これまでどおりジャンプ）
       [["btnA", true], ["btnB", false]].forEach(function(pr) {
         const el = document.getElementById(pr[0]); if (!el) return;
-        const h = function(e) { if (!confirmTitle) return; e.preventDefault(); e.stopPropagation(); answerTitleConfirm(pr[1]); };
+        const h = function(e) {
+          if (confirmTitle) { e.preventDefault(); e.stopPropagation(); answerTitleConfirm(pr[1]); return; }
+          if (retryLock) { e.preventDefault(); e.stopPropagation(); if (pr[0] === "btnB") closeRetryMenu(); return; }
+          if (pr[0] === "btnB" && (mode === 'gameover' || mode === 'clear') && !isSaving && walletAddress && BILLING_ENABLED) { e.preventDefault(); e.stopPropagation(); openRetryMenu(); }   // ゲームオーバー後の B ボタン
+        };
         el.addEventListener("mousedown", h); el.addEventListener("touchstart", h, { passive: false });
       });
       bindTap(document.getElementById('btnArea'), triggerJump);
@@ -1562,12 +1608,19 @@
       }
       window.addEventListener("keydown", function(e) {
         if (e.target && e.target.id === 'xInput') return;   // X ID入力中は、ゲームのキー操作を無効にする
+        if (e.repeat && ["Space", "ArrowUp", "Enter", "KeyA", "KeyZ", "KeyB", "KeyX", "KeyM", "Backspace"].indexOf(e.code) >= 0) { e.preventDefault(); return; }   // 押しっぱなしでは何も起きない
         if (confirmTitle) {
           e.preventDefault();
           if (e.code === "KeyA" || e.code === "KeyZ") answerTitleConfirm(true);
           else if (e.code === "KeyB" || e.code === "KeyX" || e.code === "Escape") answerTitleConfirm(false);
           return;
         }
+        if (retryLock) {   // アイテム画面が開いている間：B / X / Esc で閉じる。ほかのゲームのキーは無効
+          if (e.code === "KeyB" || e.code === "KeyX" || e.code === "Escape") { e.preventDefault(); closeRetryMenu(); }
+          else if (e.code === "Space" || e.code === "Enter" || e.code === "ArrowUp") e.preventDefault();
+          return;
+        }
+        if ((e.code === "KeyB" || e.code === "KeyX") && (mode === 'gameover' || mode === 'clear')) { e.preventDefault(); openRetryMenu(); return; }   // ゲームオーバー後の B：アイテム付きでリプレイ
         if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); triggerJump(); }
         if (e.code === "Enter") togglePause();
         if (e.code === "KeyM" || e.code === "Backspace") selectPressed();
@@ -1601,7 +1654,8 @@
         else if (attemptsLeft > 1) setTimeout(function() { requestNewSessionToken(attemptsLeft - 1); }, 500);
       }).catch(function() { if (attemptsLeft > 1) setTimeout(function() { requestNewSessionToken(attemptsLeft - 1); }, 500); });
     }
-    function beginSave() {   // ゲームオーバー／クリアで、生き残った秒数を送る（ゲストは記録しない）
+    function beginSave() {
+      gameOverAt = Date.now();   // ゲームオーバー／クリアで、生き残った秒数を送る（ゲストは記録しない）
       if (playMode() === "guest") { isSaving = false; saveFailed = false; return; }
       isSaving = true; saveFailed = false;
       sendScoreToGAS(playerIdentity(), Math.floor(stats.time));
