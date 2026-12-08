@@ -715,6 +715,25 @@
     //  キャラクター描画
     // =====================================================================
     // 🐈 通常ガンジャキャット（GCRのLv1・四足歩行）
+    const CLOVER_P = [".LG.LG.", "GGG.GGG", "GGd.GGd", "...C...", "LGG.LGG", "GGG.GGG", ".Gd.Gd."];   // 四つ葉（7×7）。L=ハイライト G=葉 d=影 C=中心
+    const CLOVER_COL = { L: "#86efac", G: "#22c55e", d: "#15803d", C: "#166534" };
+    function drawCloverLeaves(a, ox, oy) {
+      for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+        const k = CLOVER_P[r][c]; if (k === ".") continue;
+        a.fillStyle = CLOVER_COL[k]; a.fillRect(ox + c, oy + r, 1, 1);
+      }
+    }
+    function drawCloverMouth(a, x, y) {   // 通常のネコ：口（x+28, y-2）にくわえた茎と、その先の四つ葉
+      a.fillStyle = "#15803d";
+      [[28, -2], [29, -2], [30, -3], [31, -4], [32, -4], [33, -5]].forEach(function(s) { a.fillRect(x + s[0], y + s[1], 1, 1); });   // 茎
+      drawCloverLeaves(a, x + 30, y - 12);
+    }
+    function drawCloverHead(a, cx, topY) {   // ロボ：頭のてっぺん（アンテナの間）から、クローバーが生えている。見た目だけで、当たり判定は無い（弾はすり抜ける）
+      const sway = Math.floor(frameCount / 24) % 2;   // ゆっくり、1ドットだけ揺れる
+      a.fillStyle = "#15803d";
+      for (let i = -2; i <= 5; i++) a.fillRect(cx, topY + i, 1, 1);   // 茎（頭のてっぺんから生えて、上へ伸びる）
+      drawCloverLeaves(a, cx - 3 + sway, topY - 9);
+    }
     function drawCatBase(a, x, y, state, frame, idleBob) {
       const body = "#87CEEB", stripe = "#4169E1";
       const hx = x + 16, hy = y - 10 + idleBob;
@@ -736,8 +755,11 @@
           a.fillStyle = "#00FFFF"; a.fillRect(hx + o + 1, hy + 4, 2, 1); a.fillRect(hx + o + 2, hy + 5, 1, 1);
           a.fillStyle = "#9370DB"; a.fillRect(hx + o + 1, hy + 3, 1, 1);
         });
-        a.fillStyle = "#ffffff"; a.fillRect(x + 28, y - 2 + idleBob, 6, 2);
-        a.fillStyle = "#ff0000"; a.fillRect(x + 33, y - 2 + idleBob, 1, 2);
+        if (run.clover) drawCloverMouth(a, x, y + idleBob);   // クローバー使用中：タバコの代わりに、四つ葉のクローバーをくわえる
+        else {
+          a.fillStyle = "#ffffff"; a.fillRect(x + 28, y - 2 + idleBob, 6, 2);
+          a.fillStyle = "#ff0000"; a.fillRect(x + 33, y - 2 + idleBob, 1, 2);
+        }
       }
       a.fillStyle = body;
       if (state === 'jump') {
@@ -770,7 +792,8 @@
         const k = 1 - cat.charge / CHARGE_FRAMES;
         glow(ctx, cx + 8, cy - 4, 14 + 16 * k + 2 * Math.sin(frameCount * 0.8), 'rgba(140,240,255,' + (0.35 + 0.4 * k) + ')', 'rgba(34,211,238,0)');
       }
-      if (run.robo) drawRobotSprite(ctx, x, y + 18, frameCount, state === 'jump', 2); else drawCatBase(ctx, x, y, state, frameCount, bob);
+      if (run.robo) { drawRobotSprite(ctx, x, y + 18, frameCount, state === 'jump', 2); if (run.clover) drawCloverHead(ctx, x + 10, y + 18 - 38); }   // ロボ＋クローバー：頭からクローバーが生える
+      else drawCatBase(ctx, x, y, state, frameCount, bob);
       // ニトロの粒（※前進していないので、左側の流れる軌跡は無し）
       if (cat.nitro > 0) {
         const s = cat.nitro < 30 ? cat.nitro / 30 : 1, cols = ['#22c55e', '#86efac', '#bbf7d0'];
