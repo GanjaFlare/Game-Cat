@@ -105,6 +105,12 @@
     .retry-only { display: none; }
     #setupOverlay.retry-mode .retry-only { display: block; }
     #setupOverlay.retry-mode .retry-hide { display: none !important; }
+/* ⏳ 読み込み中の表示（ウォレットコネクトの準備中／課金後の確認待ち）：誤タップや、戻ってしまうのを防ぐ */
+    .busy-overlay { position: absolute; inset: 0; z-index: 70; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(2, 6, 23, 0.9); font-family: 'Plus Jakarta Sans', sans-serif; text-align: center; padding: 20px; }
+    .busy-spin { width: 34px; height: 34px; border: 4px solid #334155; border-top-color: #34d399; border-radius: 50%; animation: busySpin 0.9s linear infinite; }
+    @keyframes busySpin { to { transform: rotate(360deg); } }
+    .busy-title { color: #e2e8f0; font-weight: 800; font-size: 15px; letter-spacing: 1px; }
+    .busy-sub { color: #94a3b8; font-weight: 700; font-size: 11px; line-height: 1.6; max-width: 240px; white-space: pre-line; }
     .item-once { font-size: 9px; letter-spacing: 0.3px; color: #fbbf24; font-weight: 700; text-align: right; }
     .item-note.err { color: #fca5a5; }
     .wallet-top { position: absolute; top: 14px; right: 14px; z-index: 20; }
@@ -280,6 +286,11 @@
               <button id="walletClose" class="wallet-close" type="button">CLOSE</button>
             </div>
           </div>
+          <div id="busyOverlay" class="busy-overlay">
+            <div class="busy-spin"></div>
+            <div id="busyTitle" class="busy-title">LOADING...</div>
+            <div id="busySub" class="busy-sub">Please wait.</div>
+          </div>
           <div id="switchModal" class="wallet-modal" style="display: none;">
             <div class="wallet-box">
               <div id="switchMsg" class="wallet-hint" style="font-size: 13px; color: #e2e8f0; margin: 0 0 8px; line-height: 1.6; white-space: pre-line;"></div>
@@ -449,6 +460,21 @@
       const c = audioCtx; audioCtx = null;
       if (c) { try { c.onstatechange = null; const pr = c.close(); if (pr && pr.catch) pr.catch(function(){}); } catch (e) {} }
     }
+    function reviveAudio() {   // 課金・ウォレットアプリから戻った後などに、止まった音を復活させる
+      leaving = false;
+      if (audioCtx && audioCtx.state === 'closed') { audioCtx = null; bgmSource = null; unlockArmed = false; }
+      const c = ensureAudioCtx(); if (!c) return;
+      if (c.state !== 'running') { try { unlockAudio(); } catch (e) {} c.resume().catch(function() {}); }
+    }
+    function keepAudioAlive() {   // タップの直後、数回に分けて「止まっていないか」を確かめて、止まっていたら動かし直す
+      [300, 1000, 2500].forEach(function(ms) {
+        setTimeout(function() {
+          if (mode === 'title' || leaving) return;
+          if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(function() {});
+          if (bgmWanted && isMusicOn && !bgmSource) startBgm();
+        }, ms);
+      });
+    }
     function preloadBgm() {
       if (bgmBuffer || bgmLoading || leaving) return;
       const c = ensureAudioCtx(); if (!c) return;
@@ -475,24 +501,25 @@
       };
       evs.forEach(function(ev){ window.addEventListener(ev, h, true); });
     }
-    window.addEventListener('pagehide', function() { stopBgmAndClose(); });
-    window.addEventListener('pageshow', function(e) {
-      if (e.persisted) { leaving = false; unlockArmed = false; if (bgmWanted) { armBgmUnlock(); startBgm(); } }
-    });
+    // ※ページを離れる時（pagehide）に音を「閉じて」しまうと、ウォレットアプリへ移動しただけで、戻った後に全ての音が消えてしまう。
+    //    そのため、止めるだけにして、戻ってきた時に復活させる。ゲームから本当に離れる時（BACK TO GAME SELECT）だけ、閉じる
+    window.addEventListener('pagehide', function() { stopBgm(); if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(function() {}); });
+    window.addEventListener('pageshow', function() { unlockArmed = false; reviveAudio(); if (bgmWanted) { armBgmUnlock(); startBgm(); } });
+    window.addEventListener('focus', function() { if (mode !== 'title' && audioCtx && audioCtx.state !== 'running' && !leaving) audioCtx.resume().catch(function() {}); });
     document.addEventListener('visibilitychange', function() {
       if (document.hidden) {
         if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(function(){});
         if (mode === 'intro' || mode === 'fight' || mode === 'dying') setPaused(true);
-      } else if (!leaving) {
-        if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(function(){});
-        if (bgmWanted) armBgmUnlock();
+      } else {
+        reviveAudio();
+        if (bgmWanted) { if (!bgmSource) startBgm(); armBgmUnlock(); }
       }
     });
 
     // --- 効果音の部品 ---
     function tone(type, f0, f1, dur, vol, delay) {
       const c = ensureAudioCtx(); if (!c) return;
-      if (c.state === 'suspended') c.resume().catch(function(){});
+      if (c.state !== 'running') c.resume().catch(function(){});
       const t0 = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
       o.type = type; o.frequency.setValueAtTime(f0, t0);
       if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
@@ -501,7 +528,7 @@
     }
     function noise(dur, vol, cutoff, delay, ftype) {
       const c = ensureAudioCtx(); if (!c) return;
-      if (c.state === 'suspended') c.resume().catch(function(){});
+      if (c.state !== 'running') c.resume().catch(function(){});
       const t0 = c.currentTime + (delay || 0), len = Math.max(1, Math.floor(c.sampleRate * dur));
       const b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -525,7 +552,7 @@
     function sfxChargeTick() { tone('square', 1760, 1760, 0.035, 0.07); }   // ライフ回復「ティリリリ」
     function toneHold(type, f0, f1, dur, vol, vib) {   // 持続する音（咆哮用）
       const c = ensureAudioCtx(); if (!c) return;
-      if (c.state === 'suspended') c.resume().catch(function(){});
+      if (c.state !== 'running') c.resume().catch(function(){});
       const t0 = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
       o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.linearRampToValueAtTime(f1, t0 + dur);
       l.frequency.value = 13; lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency);
@@ -581,7 +608,7 @@
     }
     function sfxKirarin() {
       const c = ensureAudioCtx(); if (!c) return;
-      if (c.state === 'suspended') c.resume().catch(function(){});
+      if (c.state !== 'running') c.resume().catch(function(){});
       const t = c.currentTime;
       [1319, 1760, 2349, 2794, 3520, 4699, 5920].forEach(function(f, i) {
         const st = t + i * 0.055;
@@ -602,7 +629,7 @@
     }
     function sfxNitro() {
       const c = ensureAudioCtx(); if (!c) return;
-      if (c.state === 'suspended') c.resume().catch(function(){});
+      if (c.state !== 'running') c.resume().catch(function(){});
       stopNitroSound();
       const t = c.currentTime;
       [['sine', 1, 0.13], ['triangle', 2, 0.05]].forEach(function(v) {
@@ -923,7 +950,7 @@
       stopNitroSound();
     }
     function startGame() {
-      clearRetryMode();
+      clearRetryMode(); reviveAudio();
       resetGame();
       bgmOn();
     }
@@ -1473,7 +1500,7 @@
     function startFromReady() {   // 課金後のタップ待ちから、ゲーム開始（このタップで、ゲーム画面に操作の対象が戻る）
       if (mode !== 'ready') return;
       lastReadyStart = Date.now();
-      unlockAudio(); bgmOn();
+      reviveAudio(); bgmOn(); keepAudioAlive();   // 課金後は、ウォレットの画面を経由して音が止まっていることがあるので、ここで復活させる
       mode = 'intro'; t = 0;
     }
     function triggerJump() {
@@ -1560,8 +1587,8 @@
         unlockAudio();   // 音の許可だけ先に取る。BGMは、支払いが済んでゲーム本編が始まってから
         const sel = (itemSpring ? 1 : 0) + (itemClover ? 1 : 0) + (itemRobo ? 1 : 0);   // 課金したアイテムの数
         Promise.resolve(purchaseItems()).then(function(ok) {   // 選んだアイテムがあれば、先に$GANJAをバーンして支払う
-          if (!ok) { startPressed = false; btn.classList.remove("pressed"); return; }
-          setTimeout(function() { document.getElementById('setupOverlay').style.display = 'none';
+          if (!ok) { startPressed = false; btn.classList.remove("pressed"); hideBusy(); return; }
+          setTimeout(function() { hideBusy(); document.getElementById('setupOverlay').style.display = 'none';
             if (sel > 0) { try { window.focus(); } catch (e) {} resetGame(); mode = 'ready'; }   // 課金したとき：1回タップするまで始めない（READY?）
             else startGame();   // FREE PLAYは、そのまま始める
           }, 380);
@@ -1739,6 +1766,15 @@
     function discoverWallets() { try { window.dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {} }
     discoverWallets();
     function eth() { return ethProv || window.ethereum || null; }
+    let busyTimer = null;
+    function showBusy(title, sub) {   // 読み込み中の表示を出す（下の画面は触れなくなる）。念のため、200秒たったら自動で消す
+      const o = document.getElementById("busyOverlay"); if (!o) return;
+      const t = document.getElementById("busyTitle"), s = document.getElementById("busySub");
+      if (t) t.textContent = title || "LOADING..."; if (s) s.textContent = sub || "Please wait.";
+      o.style.display = "flex";
+      clearTimeout(busyTimer); busyTimer = setTimeout(hideBusy, 200000);
+    }
+    function hideBusy() { const o = document.getElementById("busyOverlay"); if (o) o.style.display = "none"; clearTimeout(busyTimer); busyTimer = null; }
     function walletMsg(text, isErr) { const el = document.getElementById("walletMsg"); if (el) { el.textContent = text || ""; el.classList.toggle("err", !!isErr); } }
     function shortAddr(a) { return a ? a.slice(0, 6) + "…" + a.slice(-4) : ""; }
     // 💡 プレイの方法は「ウォレット接続」か「Xアカ入力」のどちらか一方。どちらも無ければゲスト（記録されない）
@@ -1867,11 +1903,15 @@
       })().catch(function(e) { wcPromise = null; throw e; });
       return wcPromise;
     }
+    let wcConnecting = false;
     async function connectWithWC() {
-      wcError = "";
+      if (wcConnecting) return;   // 連打・誤タップで、二重に始まらないように
+      wcConnecting = true; wcError = "";
       try {
         walletMsg("Loading WalletConnect...");
+        showBusy("LOADING WALLETCONNECT...", "Please wait a moment.\nDo not tap or go back.");   // 準備に時間がかかる間、誤タップを防ぐ
         const p = await getWcProvider();
+        hideBusy();   // ここから先は、WalletConnect自身の画面（QR／ウォレットアプリへの切り替え）が出る
         if (!p.session) await p.connect();
         const a = p.accounts && p.accounts[0];
         if (!a) throw new Error("no account");
@@ -1884,7 +1924,7 @@
         wcError = "WalletConnect failed or was cancelled. Please try again.";
         walletMsg(DEFAULT_NOTE);
         renderWalletModal();
-      }
+      } finally { hideBusy(); wcConnecting = false; }
     }
     async function connectWith(provider) {
       try {
@@ -1928,7 +1968,12 @@
       }
       return { ok: true, unverified: true };   // サーバーに届かない場合は、支払い済みなので、そのまま遊べる
     }
-    async function purchaseItems() {
+    async function purchaseItems() {   // 失敗した時は、読み込み中の表示を消す（成功した時は、READY?が出る直前まで出したまま）
+      const ok = await purchaseItemsInner();
+      if (!ok) hideBusy();
+      return ok;
+    }
+    async function purchaseItemsInner() {
       const ids = selectedItemIds();
       if (!BILLING_ENABLED || !ids.length) return true;
       try {
@@ -1941,10 +1986,12 @@
         try { hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: walletAddress, to: GANJA_TOKEN, data: encodeTransfer(BURN_ADDRESS, total) }] }); }
         catch (e) { walletMsg("Payment cancelled.", true); return false; }
         walletMsg("Waiting for confirmation...");
+        showBusy("PAYMENT SENT", "Confirming on the blockchain...\nPlease wait. Do not tap or go back.");
         const rc = await waitReceipt(hash, 90000);
         if (!rc) { walletMsg("Confirmation timed out. Check your wallet, then try again.", true); return false; }
         if (rc.status !== "0x1") { walletMsg("The payment failed. Nothing was burned.", true); return false; }
         walletMsg("Verifying payment...");
+        showBusy("VERIFYING PAYMENT", "Almost ready...\nPlease wait. Do not tap or go back.");
         const v = await verifyOnServer(hash, ids);
         if (!v.ok) { walletMsg(v.message, true); return false; }
         walletMsg("Payment complete! Starting...");
