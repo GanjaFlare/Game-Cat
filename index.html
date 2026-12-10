@@ -41,6 +41,8 @@
     .game-container { transition: transform .55s cubic-bezier(.6, 0, .4, 1); }
     .game-container.slide-up { transform: translateY(-110%); }
     .from-vend .game-container { animation: gcFromTop .55s cubic-bezier(.2, .7, .3, 1) both; }
+    #soundHint { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 9999; display: none; pointer-events: none; padding: 6px 14px; border: 1px solid #34d399; border-radius: 999px; background: rgba(15, 23, 42, 0.92); color: #a7f3d0; font: 800 11px 'Plus Jakarta Sans', sans-serif; letter-spacing: 1px; animation: hintPulse 1.2s ease-in-out infinite; }
+    @keyframes hintPulse { 50% { opacity: 0.45; } }
     @keyframes gcFromTop { from { transform: translateY(-110%); } to { transform: none; } }
     body { 
       margin: 0; 
@@ -670,20 +672,24 @@
       gBtn.addEventListener("touchend", gatePress, { passive: false });
     })();
   </script>
+  <div id="soundHint">TAP FOR SOUND</div>
   <script>
     (function() {
-      const a = document.getElementById("buyGanja"); if (!a) return;
-      let go = false;
-      a.addEventListener("click", function(e) {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
-        e.preventDefault(); if (go) return; go = true;
-        try { sessionStorage.setItem("gcVendIn", "1"); } catch (err) {}
-        try { if (typeof selFadeOut === "function") selFadeOut(0.2); } catch (err) {}
-        // すぐに移動する：タップした瞬間を移動先に引き継がせて、移動先で音が自動で鳴るようにするため
-        // （スライドの演出は、ブラウザの画面遷移アニメーションが、移動と同時に行う）
-        window.location.href = a.getAttribute("href");
-      });
-      window.addEventListener("pageshow", function(e) { if (e.persisted) { go = false; document.querySelector(".game-container").classList.remove("slide-up"); } });
+      const a = document.getElementById("buyGanja"); if (a) {
+        // 移動そのものは、ブラウザ標準のリンク移動に任せる（タップ直後の移動として扱われ、移動先で音が鳴りやすい）
+        a.addEventListener("click", function() {
+          try { sessionStorage.setItem("gcVendIn", "1"); } catch (err) {}
+          try { if (typeof selFadeOut === "function") selFadeOut(0.2); } catch (err) {}
+        });
+      }
+      window.addEventListener("pageshow", function(e) { if (e.persisted) document.querySelector(".game-container").classList.remove("slide-up"); });
+      // 音が止まっているときだけ、「タップで音が出る」ことを知らせる
+      const hint = document.getElementById("soundHint");
+      setInterval(function() {
+        let show = false;
+        try { show = !!(gcAudio && gcAudio.state !== "running" && selWanted && !selLeaving && !introActive); } catch (err) {}
+        hint.style.display = show ? "block" : "none";
+      }, 500);
     })();
   </script>
 </body>
