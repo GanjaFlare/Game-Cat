@@ -22,11 +22,22 @@
       var seen = false;
       try { seen = sessionStorage.getItem("gcIntroDone") === "1" && !/[?&]intro/.test(location.search); } catch (e) {}
       if (!seen) document.documentElement.className += " intro-pending";
-      try { if (sessionStorage.getItem("gcFromVend")) { sessionStorage.removeItem("gcFromVend"); document.documentElement.className += " from-vend"; } } catch (e) {}
+      try { if (sessionStorage.getItem("gcFromVend")) { sessionStorage.removeItem("gcFromVend"); document.documentElement.className += ("PageRevealEvent" in window) ? " vt-down" : " from-vend"; } } catch (e) {}
     })();
   </script>
   <style>
     .intro-pending #setupOverlay { visibility: hidden; }
+    @view-transition { navigation: auto; }
+    html::view-transition { background: #0f172a; }
+    ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-duration: .55s; animation-fill-mode: both; }
+    html.vt-up::view-transition-old(root) { animation-name: vtOutTop; animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    html.vt-up::view-transition-new(root) { animation-name: vtInBottom; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+    html.vt-down::view-transition-old(root) { animation-name: vtOutBottom; animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    html.vt-down::view-transition-new(root) { animation-name: vtInTop; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+    @keyframes vtOutTop { to { transform: translateY(-105%); } }
+    @keyframes vtInBottom { from { transform: translateY(105%); } }
+    @keyframes vtOutBottom { to { transform: translateY(105%); } }
+    @keyframes vtInTop { from { transform: translateY(-105%); } }
     .game-container { transition: transform .55s cubic-bezier(.6, 0, .4, 1); }
     .game-container.slide-up { transform: translateY(-110%); }
     .from-vend .game-container { animation: gcFromTop .55s cubic-bezier(.2, .7, .3, 1) both; }
@@ -667,9 +678,10 @@
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
         e.preventDefault(); if (go) return; go = true;
         try { sessionStorage.setItem("gcVendIn", "1"); } catch (err) {}
-        try { if (typeof unlockAudio === "function") unlockAudio(); if (typeof playBoingSel === "function") playBoingSel(); if (typeof selFadeOut === "function") selFadeOut(0.4); } catch (err) {}
-        document.querySelector(".game-container").classList.add("slide-up");
-        setTimeout(function() { try { if (typeof selStopAndClose === "function") selStopAndClose(); } catch (err) {} window.location.href = a.getAttribute("href"); }, 560);
+        try { if (typeof selFadeOut === "function") selFadeOut(0.2); } catch (err) {}
+        // すぐに移動する：タップした瞬間を移動先に引き継がせて、移動先で音が自動で鳴るようにするため
+        // （スライドの演出は、ブラウザの画面遷移アニメーションが、移動と同時に行う）
+        window.location.href = a.getAttribute("href");
       });
       window.addEventListener("pageshow", function(e) { if (e.persisted) { go = false; document.querySelector(".game-container").classList.remove("slide-up"); } });
     })();
