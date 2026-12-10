@@ -940,7 +940,7 @@
     }
 
     function handleAmbientAudio(t) {
-      if (!isSoundOn) return;
+      return;   // BGM（電子音のループ）は、なくした。ページを開いた時に自動で音を出す処理が無いので、移動後に音が止まる問題が起きない
       const step = Math.floor(t * 1.5);   // テンポ半分（以前は 3.0）
       if (step !== lastHumStep) {
         lastHumStep = step;
@@ -1047,14 +1047,13 @@
       };
       evs.forEach(function(ev) { window.addEventListener(ev, h, true); });
     }
-    ensureAudio(); armAudio();
-    document.addEventListener("visibilitychange", function() { if (!document.hidden && isSoundOn) { const c = ensureAudio(); if (c && c.state !== "running") { c.resume().catch(function() {}); armAudio(); } } });
+    armAudio();   // BGMはなし。効果音のために、最初のタップで音を準備する（ページを開いた時には、音の部品を作らない）
+    document.addEventListener("visibilitychange", function() { if (!document.hidden && isSoundOn) { const c = audioCtx; if (c && c.state !== "running") { c.resume().catch(function() {}); armAudio(); } } });
     function syncMusicBtn() {
-      const blocked = isSoundOn && audioCtx && audioCtx.state !== "running";
+      const blocked = false;   // BGMをなくしたので、「TAP」表示は不要
       musicBtn.innerText = !isSoundOn ? "🎵 OFF" : (blocked ? "🎵 TAP" : "🎵 ON");
       musicBtn.classList.toggle("is-on", isSoundOn); musicBtn.classList.toggle("need-tap", !!blocked);
     }
-    setInterval(syncMusicBtn, 400);
     musicBtn.addEventListener("click", function() {
       isSoundOn = !isSoundOn;
       if (isSoundOn) { ensureAudio(); armAudio(); }
