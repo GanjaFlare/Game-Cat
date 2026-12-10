@@ -1,324 +1,331 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html>
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>GANJA Vending Machine</title>
-  <script>try{if(sessionStorage.getItem("gcVendIn")){sessionStorage.removeItem("gcVendIn");document.documentElement.className+=" enter-up";}}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>GANJA VENDING MACHINE</title>
+  <meta name="apple-mobile-web-app-title" content="GameCat">
+  <link rel="apple-touch-icon" href="../icon.png">
+  <link rel="icon" type="image/png" href="../icon.png">
+  <link rel="manifest" href="../manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#0f172a">
+  <script>try{if(sessionStorage.getItem("gcVendIn")){sessionStorage.removeItem("gcVendIn");document.documentElement.className+=" enter-up";}}catch(e){}</script>
   <style>
-    :root {
-      --bg-dark: #0f172a;
-      --emerald: #34d399;
-      --gold: #ffd700;
-      --purple: #a855f7;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+    body { 
+      margin: 0; 
+      padding: 0; 
+      background-color: #0f172a;
+      
+      font-family: 'Courier New', Courier, monospace; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      height: 100vh; 
+      height: 100dvh; 
+      user-select: none; 
+      -webkit-user-select: none; 
+      overflow: hidden;
+    }
+    
+    .game-container { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+    .game-wrapper { width: 340px; height: 680px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(1); transform-origin: center center; flex-shrink: 0; }
+    
+    .gameboy-body { width: 100%; height: 100%; background: #cfcfc4; border-radius: 10px 10px 40px 10px; box-shadow: inset -5px -5px 0px #999, inset 5px 5px 0px #fff, 0 20px 40px rgba(0,0,0,0.8); display: flex; flex-direction: column; align-items: center; padding: 25px 15px; box-sizing: border-box; position: relative; }
+    
+    .gb-screen-border { width: 92%; height: 230px; background: #777773; border-radius: 5px 5px 25px 5px; border: 3px solid #555; display: flex; justify-content: center; align-items: center; position: relative; margin-top: 10px; }
+    #gameCanvas { background: #8b956d; border: 4px solid #555; image-rendering: pixelated; }
+    
+    .gb-title { width: 92%; text-align: left; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 21px; font-weight: bold; color: #232323; margin-top: 10px; margin-bottom: 5px; padding-left: 6px; box-sizing: border-box; letter-spacing: -0.3px; }
+
+    .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.98); z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fff; text-align: center; border-radius: 10px 10px 40px 10px;}
+    
+    .input-wrapper { position: relative; width: 80%; margin-bottom: 8px; display: flex; align-items: center; }
+    .input-at { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #34d399; font-size: 16px; font-weight: bold; pointer-events: none; z-index: 10; }
+    input[type="text"] {
+      width: 100%; padding: 12px 35px; border-radius: 8px; border: 2px solid #10b981;
+      background: #0f172a; color: #fff; font-size: 16px; text-align: left; box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.25);
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    input[type="text"]:focus { outline: none; border-color: #34d399; box-shadow: 0 0 22px rgba(52, 211, 153, 0.45); }
+    .clear-btn { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #ef4444; font-size: 20px; font-weight: bold; cursor: pointer; z-index: 10; }
+
+    .remember-wrapper { width: 80%; text-align: left; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; letter-spacing: 0.2px; color: #d1fae5; }
+    .remember-wrapper label { cursor: pointer; }
+    .remember-wrapper input[type="checkbox"] { accent-color: #34d399; }
+
+    .mode-buttons { display: flex; gap: 10px; width: 80%; flex-direction: column; }
+    .start-btn {
+      border: 2px solid transparent; padding: 14px 20px; font-size: 14px; cursor: pointer;
+      border-radius: 10px; width: 100%; touch-action: manipulation;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: 0.4px;
+      background-color: #0f172a;
+      color: #ffffff;
+      transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+    }
+    .start-btn:active { transform: translateY(2px) scale(0.99); filter: brightness(1.15); }
+
+    .normal-btn {
+      border-color: #3b82f6;
+      background: linear-gradient(135deg, rgba(59,130,246,0.22) 0%, #0f172a 70%);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.35), inset 0 0 16px rgba(59, 130, 246, 0.08);
+      text-shadow: 0 0 10px rgba(96, 165, 250, 0.8);
+    }
+    .boost-btn {
+      border-color: #ef4444;
+      background: linear-gradient(135deg, rgba(239,68,68,0.22) 0%, #0f172a 70%);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.35), inset 0 0 16px rgba(239, 68, 68, 0.08);
+      text-shadow: 0 0 10px rgba(248, 113, 113, 0.8);
+    }
+    .hell-btn {
+      border-color: #b91c1c;
+      background: linear-gradient(135deg, rgba(185,28,28,0.28) 0%, #0f172a 70%);
+      box-shadow: 0 0 18px rgba(185, 28, 28, 0.45), inset 0 0 16px rgba(185, 28, 28, 0.12);
+      text-shadow: 0 0 10px rgba(248, 113, 113, 0.8);
     }
 
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
+    .start-btn.pressed { animation: startPress 0.38s ease-out both; box-shadow: 0 0 30px rgba(96, 165, 250, 0.95), inset 0 0 20px rgba(255, 255, 255, 0.35); }
+    @keyframes startPress {
+      0% { transform: none; filter: brightness(1); }
+      20% { transform: translateY(5px) scale(0.94, 0.9); filter: brightness(1.5); }
+      55% { transform: translateY(-4px) scale(1.06, 1.08); filter: brightness(1.7); }
+      100% { transform: translateY(0) scale(1.02); filter: brightness(1.3); }
     }
-
-    body {
-      margin: 0;
-      padding: 16px;
-      min-height: 100vh;
-      min-height: 100dvh;
-      background: radial-gradient(circle at 50% 35%, #1d1536 0%, #0f172a 68%, #060911 100%);
-      color: var(--text-main);
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow-x: hidden;
+    /* 🛒 アイテム選択（STARTの下） */
+    .item-area { width: 100%; }
+    .item-head { display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1.5px; color: #94a3b8; margin-bottom: 6px; text-align: left; }
+    .item-once { font-size: 9px; letter-spacing: 0.3px; color: #fbbf24; font-weight: 700; text-align: right; }
+    .item-note.err { color: #fca5a5; }
+    .wallet-top { position: absolute; top: 14px; right: 14px; z-index: 20; }
+    .wallet-top-btn { display: flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #6ee7b7, #34d399); color: #052e16; border: 2px solid #052e16; border-radius: 10px; padding: 8px 16px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.5px; cursor: pointer; touch-action: manipulation; box-shadow: 0 3px 0 #065f46, 0 0 14px rgba(52, 211, 153, 0.45); }
+    .wallet-top-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #065f46; }
+    .wallet-top-btn.on { background: #0f172a; color: #e2e8f0; border-color: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.35); }
+    .wallet-top-btn.on::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #34d399; }
+    .wallet-top { width: 156px; }
+    .wallet-top .wallet-top-btn { width: 100%; height: 40px; box-sizing: border-box; justify-content: center; font-size: 13px; padding: 8px 10px; }
+    .x-box { position: absolute; top: 14px; left: 14px; right: 178px; z-index: 20; }   /* 左上：右上のCONNECTと同じ高さの横並び */
+    .x-at { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 15px; pointer-events: none; }
+    #xInput { width: 100%; height: 40px; box-sizing: border-box; padding: 0 30px 0 38px; border: 2px solid #475569; border-radius: 12px; background: #0f172a; color: #ffffff; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 16px; text-align: left; box-shadow: none; }
+    #xInput::placeholder { color: #64748b; font-weight: 700; }
+    #xInput:focus { outline: none; border-color: #e2e8f0; box-shadow: 0 0 12px rgba(226, 232, 240, 0.35); }
+    #xInput.on { border-color: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.35); }
+    .x-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #ef4444; font-size: 20px; font-weight: 800; line-height: 1; cursor: pointer; display: none; }
+    .wallet-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 200; background: rgba(2, 6, 23, 0.82); display: flex; justify-content: center; align-items: center; border-radius: 10px 10px 40px 10px; }
+    .wallet-box { width: 78%; box-sizing: border-box; background: #0f172a; border: 2px solid #34d399; border-radius: 12px; padding: 16px; text-align: center; box-shadow: 0 0 24px rgba(52, 211, 153, 0.35); }
+    .wallet-box-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 1px; color: #6ee7b7; margin-bottom: 4px; }
+    .wallet-item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px 12px; background: #1e293b; color: #ffffff; border: 1px solid #475569; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer; text-align: left; touch-action: manipulation; }
+    a.wallet-item { text-decoration: none; }
+    .wallet-item img { width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0; }
+    .wallet-hint { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; line-height: 1.5; color: #94a3b8; margin-top: 8px; }
+    .wallet-addr { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 13px; color: #e2e8f0; margin: 8px 0; word-break: break-all; }
+    .wallet-close { margin-top: 12px; background: transparent; color: #94a3b8; border: 1px solid #475569; padding: 6px 16px; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 12px; cursor: pointer; touch-action: manipulation; }
+    .item-row { display: flex; gap: 6px; }
+    .item-card { flex: 1; position: relative; box-sizing: border-box; border: 1px solid rgba(148, 163, 184, 0.35); padding: 8px 4px 6px; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: border-color 0.15s, box-shadow 0.15s; }
+    .item-card.sel { border-color: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.45), inset 0 0 8px rgba(52, 211, 153, 0.12); }
+    .item-card.sel::after { content: '\2713'; position: absolute; top: 3px; right: 6px; color: #6ee7b7; font-size: 12px; font-weight: 800; }
+    .item-name { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 10px; white-space: nowrap; color: #e2e8f0; }
+    .item-img { width: 56px; height: 56px; image-rendering: pixelated; display: block; margin: 4px auto; }
+    .item-desc { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9.5px; line-height: 1.3; color: #cbd5e1; min-height: 40px; }
+    .item-price { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; color: #6ee7b7; margin-top: 2px; }
+    #setupOverlay { overflow-y: auto; justify-content: safe center; }
+    /* 🔁 ゲームオーバー後の「アイテム付きでリプレイ」画面：タイトル画面のアイテムとSTARTだけを使い回す */
+    /* ⏳ 読み込み中の表示（スピナー＋文字）。下の画面を触れなくする */
+    .busy-overlay { position: absolute; inset: 0; z-index: 120; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(2, 6, 23, 0.9); font-family: 'Plus Jakarta Sans', sans-serif; text-align: center; padding: 20px; border-radius: 10px 10px 40px 10px; }
+    .busy-spin { width: 34px; height: 34px; border: 4px solid #334155; border-top-color: #34d399; border-radius: 50%; animation: busySpin 0.9s linear infinite; }
+    @keyframes busySpin { to { transform: rotate(360deg); } }
+    .busy-title { color: #e2e8f0; font-weight: 800; font-size: 15px; letter-spacing: 1px; }
+    .busy-sub { color: #94a3b8; font-weight: 700; font-size: 11px; line-height: 1.6; max-width: 240px; white-space: pre-line; }
+    .retry-only { display: none; }
+    #setupOverlay.retry-mode .retry-only { display: block; }
+    #setupOverlay.retry-mode .retry-hide { display: none !important; }
+    .lb-panel { width: 100%; }
+    .lb-title { text-align: center; color: #6ee7b7; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; margin-bottom: 6px; text-shadow: 0 0 10px rgba(52, 211, 153, 0.35); }
+    .lb-rows { border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 8px; padding: 6px 10px; min-height: 90px; box-sizing: border-box; text-align: left; }
+    .lb-row { display: flex; justify-content: space-between; gap: 8px; font-family: 'Courier New', monospace; font-weight: 700; font-size: 11px; line-height: 15px; color: #fff; }
+    .lb-row .v { color: #ffd700; white-space: nowrap; }
+    .lb-empty { text-align: center; color: #94a3b8; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; padding-top: 30px; }
+    .item-note { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9px; color: #94a3b8; margin-top: 6px; text-align: center; }
+    .dpad { position: absolute; left: 35px; bottom: 180px; width: 80px; height: 80px; cursor: pointer; z-index: 5; }
+    .dpad-axis { position: absolute; background: #2b2b2b; border-radius: 3px; box-shadow: 0 4px 0 #111; }
+    .dpad-h { top: 27px; left: 0; width: 80px; height: 26px; }
+    .dpad-v { top: 0; left: 27px; width: 26px; height: 80px; }
+    
+    /* 🎯 押し損ね防止用：A/Bボタン周辺の親タップエリア */
+    .gb-buttons-area { 
+      position: absolute; 
+      right: 15px; 
+      bottom: 155px; 
+      width: 140px; 
+      height: 120px; 
+      z-index: 5; 
+      cursor: pointer;
     }
+    .gb-buttons { position: absolute; right: 20px; bottom: 40px; display: flex; gap: 15px; transform: rotate(-25deg); pointer-events: none; }
+    .gb-btn { width: 44px; height: 44px; background: #a32249; border-radius: 50%; box-shadow: 0 4px 0 #5c1126, inset -2px -2px 3px rgba(0,0,0,0.3); display: flex; justify-content: center; align-items: center; color: rgba(255,255,255,0.7); font-size: 14px; font-weight: bold; pointer-events: auto; }
+    .gb-btn:active, .gb-btn.active { transform: translateY(4px); box-shadow: 0 0px 0 #5c1126; }
 
-    .movie-shell {
-      width: min(92vw, 540px);
-      background: linear-gradient(180deg, #1a2238 0%, #0f172a 100%);
+    .gb-menu { position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%); display: flex; gap: 25px; z-index: 5; }
+    .gb-menu-btn { width: 45px; height: 10px; background: #7b7b77; border-radius: 5px; box-shadow: 0 2px 0 #444; position: relative; cursor: pointer; }
+    .gb-menu-label { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font-size: 9px; color: #555; font-weight: bold; font-family: 'Courier New', monospace; }
+
+    .gb-speaker { position: absolute; right: 30px; bottom: 45px; width: 50px; height: 45px; display: flex; gap: 6px; transform: rotate(-28deg); }
+    .gb-speaker-line { width: 4px; height: 100%; background: #9a9a91; border-radius: 2px; box-shadow: inset 1px 1px 0px rgba(0,0,0,0.2); }
+
+    .music-btn {
+      position: absolute;
+      bottom: 25px;
+      left: 25px;
+      background: #0f172a;
+      color: #64748b;
       border: 2px solid #334155;
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.8),
-        0 0 34px rgba(168, 85, 247, 0.14),
-        0 0 24px rgba(52, 211, 153, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .movie-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 0 2px;
-    }
-
-    .brand-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .live-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 10px var(--emerald);
-      animation: pulseDot 1.6s infinite ease-in-out;
-    }
-
-    .live-dot.paused {
-      background: #64748b;
-      box-shadow: none;
-      animation: none;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
-    }
-
-    .title-glow {
-      margin: 0;
-      font-size: clamp(14px, 3.6vw, 18px);
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      background: linear-gradient(135deg, #ffffff 0%, #34d399 65%, #c084fc 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .badge-1x1 {
-      font-family: 'Courier New', Courier, monospace;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 11px;
       font-weight: 700;
-      color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(52, 211, 153, 0.4);
-      border-radius: 999px;
-      padding: 3px 9px;
-      white-space: nowrap;
-    }
-
-    .screen-frame {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      background: #060911;
-      border: 3px solid #475569;
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow:
-        inset 0 0 26px rgba(0, 0, 0, 0.85),
-        0 0 22px rgba(168, 85, 247, 0.16);
+      letter-spacing: 0.3px;
       cursor: pointer;
+      z-index: 300;
+      box-shadow: none;
+      outline: none;
+      transition: color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s;
     }
-
-    #movieCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .scanlines {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: repeating-linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, 0) 0px,
-        rgba(255, 255, 255, 0) 3px,
-        rgba(0, 0, 0, 0.12) 4px,
-        rgba(0, 0, 0, 0.12) 5px
-      );
-      opacity: 0.4;
-    }
-
-    .status-strip {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      padding: 2px 2px;
-    }
-
-    .scene-label {
+    .music-btn.is-on {
       color: #6ee7b7;
+      border-color: #34d399;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.4), inset 0 0 10px rgba(52, 211, 153, 0.1);
     }
-
-    .controls-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .ctrl-btn {
-      background: #0f172a;
-      color: #e2e8f0;
-      border: 2px solid #334155;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
-    }
-
-    .ctrl-btn:hover {
-      border-color: #64748b;
-    }
-
-    .ctrl-btn:active {
+    .music-btn:active {
       transform: translateY(1px) scale(0.98);
     }
 
-    .ctrl-btn.active {
-      color: #6ee7b7;
-      border-color: var(--emerald);
-      box-shadow: 0 0 14px rgba(52, 211, 153, 0.3), inset 0 0 10px rgba(52, 211, 153, 0.08);
-    }
+    #statusMessage { position: absolute; color: #333; font-size: 11px; bottom: 20px; font-weight: bold; width: 80%; text-align: center; z-index: 200; pointer-events: none;}
 
-    .ctrl-btn.wflr-btn {
-      color: #fde68a;
-      border-color: #d97706;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, #0f172a 75%);
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    /* 🌿 タイトル文字：白→エメラルドグリーンのグラデーション + ネオン風の光彩 */
+    .title-glow {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      margin: 0;
+      background: linear-gradient(135deg, #ffffff 0%, #34d399 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
     }
-
-    .ctrl-btn.sound-off {
-      color: #64748b;
-      border-color: #334155;
-      box-shadow: none;
-    }
-
-    html { background: #060911; }
+  
+    html { background: #0f172a; }
     html.enter-up { overflow: hidden; }
-    html.enter-up body { animation: gvUp .55s cubic-bezier(.2,.7,.3,1) both; }
-    @keyframes gvUp { from { transform: translateY(105vh); } to { transform: none; } }
-    body.leave { transition: transform .5s cubic-bezier(.6,0,.4,1); transform: translateY(105vh); }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .back-btn { background: #0f172a; color: #a7f3d0; border: 2px solid #334155; border-radius: 10px; height: 40px; padding: 0 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 1px; cursor: pointer; touch-action: manipulation; }
-    .back-btn:active { transform: translateY(1px) scale(0.98); }
-    .wallet-top-btn { width: 156px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(135deg, #6ee7b7, #34d399); color: #052e16; border: 2px solid #052e16; border-radius: 10px; box-shadow: 0 3px 0 #065f46; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.5px; cursor: pointer; touch-action: manipulation; }
-    .wallet-top-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #065f46; }
-    .buy-btn { flex: 1; height: 48px; border: 2px solid #052e16; border-radius: 12px; background: linear-gradient(135deg, #a7f3d0 0%, #34d399 100%); color: #052e1f; box-shadow: 0 4px 0 #065f46; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 2px; cursor: pointer; touch-action: manipulation; }
-    .buy-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #065f46; }
-    .demo-note { font-family: 'Courier New', monospace; font-size: 11px; font-weight: 700; color: #fbbf24; text-align: center; }
-    .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(2, 6, 23, 0.72); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
+    html.enter-up .game-container { animation: gvUp .55s cubic-bezier(.2, .7, .3, 1) both; }
+    @keyframes gvUp { from { transform: translateY(110%); } to { transform: none; } }
+    .game-container.leave { transition: transform .5s cubic-bezier(.6, 0, .4, 1); transform: translateY(110%); }
+    .vend-col { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; padding: 56px 0 72px; gap: 12px; }
+    #movieCanvas { width: 316px; height: 316px; display: block; box-sizing: border-box; border: 3px solid #475569; border-radius: 12px; background: #060911; box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.85), 0 0 22px rgba(168, 85, 247, 0.16); touch-action: manipulation; }
+    .sheet { position: absolute; inset: 0; z-index: 350; background: rgba(2, 6, 23, 0.78); display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .25s; border-radius: 10px 10px 40px 10px; overflow: hidden; }
     .sheet.open { opacity: 1; pointer-events: auto; }
-    .sheet-box { width: min(100%, 540px); box-sizing: border-box; background: #0f172a; border: 2px solid #34d399; border-bottom: none; border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.7,.3,1); box-shadow: 0 -8px 30px rgba(52, 211, 153, 0.25); }
+    .sheet-box { width: 100%; box-sizing: border-box; background: #0f172a; border-top: 2px solid #34d399; border-radius: 18px 18px 40px 10px; padding: 18px 20px 28px; transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .7, .3, 1); box-shadow: 0 -8px 30px rgba(52, 211, 153, 0.25); font-family: 'Plus Jakarta Sans', sans-serif; color: #e2e8f0; }
     .sheet.open .sheet-box { transform: none; }
     .sheet-title { font-weight: 800; font-size: 15px; letter-spacing: 1.5px; color: #6ee7b7; text-align: center; margin-bottom: 12px; }
-    .qty-row { display: flex; gap: 8px; }
-    .qty-btn { flex: 1; height: 44px; background: #1e293b; color: #e2e8f0; border: 2px solid #475569; border-radius: 10px; font-family: 'Courier New', monospace; font-weight: 800; font-size: 15px; cursor: pointer; touch-action: manipulation; }
-    .qty-btn.on { color: #052e1f; background: #34d399; border-color: #a7f3d0; }
-    #qtyInput { width: 100%; height: 44px; margin-top: 8px; box-sizing: border-box; background: #060911; color: #fff; border: 2px solid #334155; border-radius: 10px; padding: 0 12px; font-family: 'Courier New', monospace; font-weight: 700; font-size: 16px; -webkit-user-select: text; user-select: text; }
-    #qtyInput:focus { outline: none; border-color: #34d399; }
-    .pay-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; font-weight: 800; font-size: 12px; letter-spacing: 1px; color: #94a3b8; }
+    #qtyInput { padding: 12px 14px; font-family: 'Courier New', monospace; font-size: 18px; }
+    .pay-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font-weight: 800; font-size: 12px; letter-spacing: 1px; color: #94a3b8; }
     .pay-row b { font-family: 'Courier New', monospace; font-size: 20px; color: #fde68a; letter-spacing: 0; }
-    .route-note { margin-top: 6px; font-size: 11px; line-height: 1.5; color: #94a3b8; }
-    .sheet-actions { display: flex; gap: 8px; margin-top: 14px; }
-    .sheet-actions .ctrl-btn { justify-content: center; height: 46px; }
-    .sheet-actions #sheetOk { flex: 1; }
+    .pay-row.small b { font-size: 14px; color: #cbd5e1; }
+    .sheet-msg { min-height: 16px; margin-top: 6px; font-size: 12px; font-weight: 700; color: #f87171; }
+    .route-note { margin-top: 2px; font-size: 11px; line-height: 1.5; color: #94a3b8; }
+    .demo-note { margin-top: 4px; font-size: 11px; font-weight: 800; color: #fbbf24; }
+    .sheet-actions { display: flex; gap: 10px; margin-top: 12px; }
+    .sheet-actions .start-btn { width: auto; flex: 1; font-size: 13px; padding: 12px 8px; }
     #sheetOk:disabled { opacity: 0.4; }
-    .toast { position: fixed; left: 50%; top: 64px; transform: translate(-50%, -12px); z-index: 60; max-width: 86vw; background: #0f172a; color: #e2e8f0; border: 1px solid #34d399; border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .notice-list { text-align: left; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; line-height: 1.55; color: #cbd5e1; max-height: 400px; overflow-y: auto; margin: 8px 0 0; padding-left: 16px; -webkit-user-select: text; user-select: text; }
+    .notice-list li { margin-bottom: 7px; }
+    .toast { position: absolute; left: 50%; top: 64px; transform: translate(-50%, -12px); z-index: 400; max-width: 80%; background: #0f172a; color: #e2e8f0; border: 1px solid #34d399; border-radius: 10px; padding: 8px 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
   </style>
 </head>
 <body>
-  <div class="movie-shell">
-    <div class="topbar">
-      <button id="btnBack" class="back-btn" type="button">&#9664; BACK</button>
-      <button id="walletBtn" class="wallet-top-btn" type="button">CONNECT WALLET</button>
-    </div>
-    <div class="movie-header">
-      <div class="brand-title">
-        <span id="liveDot" class="live-dot"></span>
-        <h1 class="title-glow">GANJA VENDING MACHINE</h1>
+<div class="game-container">
+  <div id="gameWrapper" class="game-wrapper">
+    <div class="gameboy-body">
+      <button id="btnMusicToggle" class="music-btn is-on">🎵 ON</button>
+
+      <div id="busyOverlay" class="busy-overlay">
+        <div class="busy-spin"></div>
+        <div id="busyTitle" class="busy-title">LOADING...</div>
+        <div id="busySub" class="busy-sub">Please wait.</div>
       </div>
-    </div>
 
-    <div id="screenFrame" class="screen-frame" title="BUY GANJA">
-      <!-- 480x480の高解像度キャンバス：ドット絵は3倍スケール(160x160相当)でくっきり描画、文字はネイティブ480x480で鮮明に描画 -->
-      <canvas id="movieCanvas" width="480" height="480"></canvas>
-      <div class="scanlines"></div>
-    </div>
+      <div id="vendOverlay" class="overlay">
+        <div class="wallet-top"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
+        <div id="walletModal" class="wallet-modal" style="display: none;">
+          <div class="wallet-box">
+            <div id="walletTitle" class="wallet-box-title">CONNECT WALLET</div>
+            <div id="walletList"></div>
+            <button id="walletClose" class="wallet-close" type="button">CLOSE</button>
+          </div>
+        </div>
+        <div id="noticeModal" class="wallet-modal" style="display: none;">
+          <div class="wallet-box">
+            <div class="wallet-box-title">NOTICE</div>
+            <ul class="notice-list">
+              <li>This machine only sells $GANJA. You can buy here, but you cannot sell.</li>
+              <li>Pay with WFLR only (not FLR). Keep a little FLR in your wallet for network fees.</li>
+              <li>Prices move all the time. The amount shown is an estimate, and a trade fails safely if the price moves too far.</li>
+              <li>The cheaper of BlazeSwap and SparkDEX is chosen for you. The swap runs on their smart contracts. This page never holds your funds.</li>
+              <li>Blockchain transactions cannot be undone. Check the amount before you confirm.</li>
+              <li>Best used inside your wallet app's browser. Connecting from Safari or Chrome with WalletConnect also works, but minor glitches may occur.</li>
+              <li>This is not financial advice. Crypto is risky, so only spend what you can afford to lose.</li>
+            </ul>
+            <button id="noticeClose" class="wallet-close" type="button">CLOSE</button>
+          </div>
+        </div>
 
-    <div class="status-strip">
-      <span id="sceneLabel" class="scene-label">PRESS BUY</span>
-      <span id="countLabel">BUY ONLY</span>
-    </div>
+        <div class="vend-col">
+          <h1 class="title-glow" style="font-size: 22px; margin-bottom: 5px; white-space: nowrap;">GANJA VENDING MACHINE</h1>
+          <canvas id="movieCanvas" width="480" height="480"></canvas>
+          <div class="mode-buttons">
+            <button id="btnBuy" class="start-btn normal-btn">BUY GANJA</button>
+            <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&and; BACK TO GAME SELECT</button>
+          </div>
+        </div>
+      </div>
 
-    <div class="controls-row">
-      <button id="btnBuy" class="buy-btn" type="button">BUY GANJA</button>
-      <button id="btnSound" class="ctrl-btn sound-off" type="button">🔇 SOUND OFF</button>
+      <div id="sheet" class="sheet">
+        <div class="sheet-box">
+          <div class="sheet-title">HOW MANY GANJA?</div>
+          <input id="qtyInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter amount (e.g. 500)">
+          <div class="pay-row"><span>YOU PAY</span><b id="payWflr">&mdash; WFLR</b></div>
+          <div class="pay-row small"><span>YOUR WFLR</span><b id="balWflr">&mdash;</b></div>
+          <div id="sheetMsg" class="sheet-msg"></div>
+          <div class="route-note">The cheaper of BlazeSwap and SparkDEX is picked automatically. Buy only.</div>
+          <div class="demo-note">DEMO: no real purchase yet</div>
+          <div class="sheet-actions">
+            <button id="sheetCancel" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;">CANCEL</button>
+            <button id="sheetOk" class="start-btn normal-btn" disabled>INSERT WFLR</button>
+          </div>
+        </div>
+      </div>
+      <div id="toast" class="toast"></div>
     </div>
-    <div class="demo-note">DEMO MODE &mdash; no real purchase yet</div>
   </div>
+</div>
 
-  <div id="sheet" class="sheet" aria-hidden="true">
-    <div class="sheet-box">
-      <div class="sheet-title">HOW MANY GANJA?</div>
-      <div class="qty-row">
-        <button class="qty-btn" type="button" data-q="500">500</button>
-        <button class="qty-btn" type="button" data-q="1000">1,000</button>
-        <button class="qty-btn" type="button" data-q="5000">5,000</button>
-      </div>
-      <input id="qtyInput" type="number" inputmode="numeric" min="1" step="1" placeholder="or type any amount">
-      <div class="pay-row"><span>YOU PAY</span><b id="payWflr">&mdash; WFLR</b></div>
-      <div class="route-note">The cheaper of BlazeSwap and SparkDEX is picked automatically. Buy only &mdash; no selling here.</div>
-      <div class="sheet-actions">
-        <button id="sheetCancel" class="ctrl-btn" type="button">CANCEL</button>
-        <button id="sheetOk" class="ctrl-btn wflr-btn" type="button" disabled>INSERT WFLR</button>
-      </div>
-    </div>
-  </div>
-  <div id="toast" class="toast"></div>
+<script>
 
-  <script>
     const canvas = document.getElementById("movieCanvas");
     const ctx = canvas.getContext("2d");
 
-    const btnSound = document.getElementById("btnSound");
-    const liveDot = document.getElementById("liveDot");
-    const sceneLabel = document.getElementById("sceneLabel");
-    const countLabel = document.getElementById("countLabel");
-    const screenFrame = document.getElementById("screenFrame");
+    const sceneLabel = { textContent: "" }, countLabel = { textContent: "" }, liveDot = { classList: { toggle: function() {} } };
+    const screenFrame = canvas;
 
     // 3倍座標系 (160 x 160 のドット絵を 480 x 480 にくっきり拡大)
     const S = 3;
 
     let elapsedSec = 0;
     let isPlaying = true;
-    let isSoundOn = false;
+    let isSoundOn = true;
     let lastTs = null;
     let audioCtx = null;
 
@@ -360,7 +367,7 @@
     function playTone(freq, duration, type, volume, slideTo) {
       if (!isSoundOn) return;
       const ac = ensureAudio();
-      if (!ac) return;
+      if (!ac || ac.state !== "running") return;   // 止まっている間は鳴らさない（再開時にまとめて鳴るのを防ぐ）
       try {
         const now = ac.currentTime;
         const osc = ac.createOscillator();
@@ -459,6 +466,25 @@
       ctx.restore();
     }
 
+    // ---- 張り紙：ゆらゆら揺れて、うっすら光る。タップすると注意事項 ----
+    function flyerAngle(t) { return Math.sin(t * 4.1) * 0.055 + Math.sin(t * 9.3 + 1) * 0.022; }
+    function drawFlyerPaper(t) {   // ctx は S 倍に拡大済み
+      ctx.save(); ctx.translate(31, 50); ctx.rotate(flyerAngle(t));
+      ctx.fillStyle = "rgba(168, 85, 247, " + (0.14 + 0.1 * Math.sin(t * 5)) + ")"; ctx.fillRect(-18, -3, 36, 32);
+      ctx.fillStyle = "#4338ca"; ctx.fillRect(-15, 0, 30, 25);
+      ctx.fillStyle = "#312e81"; ctx.fillRect(-14, 1, 28, 23);
+      ctx.fillStyle = "#a855f7"; ctx.fillRect(-14, 1, 28, 2);
+      ctx.fillStyle = "#fbbf24"; ctx.fillRect(-3, -3, 6, 4);
+      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(-10, 18, 20, 1); ctx.fillRect(-10, 21, 13, 1);
+      ctx.restore();
+    }
+    function drawFlyerText(t) {
+      ctx.save(); ctx.translate(31 * S, 50 * S); ctx.rotate(flyerAngle(t));
+      drawCrispText("NOTICE", 0, 8.5, "bold 13px 'Courier New', monospace", "#e9d5ff", "center");
+      drawCrispText("TAP", 0, 14, "bold 9px 'Courier New', monospace", "#fbbf24", "center");
+      ctx.restore();
+    }
+
     function drawAlleyBackground(t, dt, isDispensing) {
       ctx.save();
       ctx.scale(S, S);
@@ -486,15 +512,7 @@
       ctx.fillStyle = "#475569";
       ctx.fillRect(9, 22, 6, 4);
 
-      // 怪しげな貼り紙
-      ctx.fillStyle = "#312e81";
-      ctx.fillRect(18, 52, 22, 20);
-      ctx.fillStyle = "#a855f7";
-      ctx.fillRect(20, 55, 18, 2);
-      ctx.fillStyle = "#cbd5e1";
-      ctx.fillRect(20, 60, 15, 1);
-      ctx.fillRect(20, 64, 12, 1);
-      ctx.fillRect(20, 68, 16, 1);
+      drawFlyerPaper(t);   // 張り紙（ヒラヒラ動く）
 
       // 壁の点滅ネオン看板枠
       const flicker = (Math.sin(t * 17) > -0.78) ? 1 : 0.35;
@@ -535,6 +553,7 @@
       drawCrispText("24H OPEN", 42, 31, "bold 15px 'Courier New', monospace", "#e879f9", "center");
       drawCrispText("WFLR → GANJA", 42, 40, "bold 12px 'Courier New', monospace", "#34d399", "center");
       ctx.restore();
+      drawFlyerText(t);
     }
 
     function drawVendingMachine(t) {
@@ -849,11 +868,13 @@
         ctx.strokeRect(76.5, 4.5 + bounce, 63, 12);
       }
 
-      // 下部ステータスバー背景
+      // 下部ステータスバー（排出中だけ表示）
+      if (vendState === "dispense") {
       ctx.fillStyle = "rgba(6, 9, 17, 0.88)";
       ctx.fillRect(0, 142, 160, 18);
       ctx.fillStyle = "#334155";
       ctx.fillRect(0, 142, 160, 1);
+      }
 
       ctx.restore();
 
@@ -863,7 +884,7 @@
         drawCrispText("+" + fmt(lastAmount) + " GANJA!", 108, 10.5 + bounce, "bold 16px 'Courier New', monospace", "#ffd700", "center");
       }
 
-      let statusTxt = "PRESS BUY GANJA";
+      let statusTxt = "";
       let statusCol = "#6ee7b7";
       if (vendState === "dispense") {
         if (vendTimer < 0.6) {
@@ -877,7 +898,7 @@
           statusCol = "#ffd700";
         }
       }
-      drawCrispText(statusTxt, 80, 151, "bold 18px 'Courier New', monospace", statusCol, "center");
+      if (statusTxt) drawCrispText(statusTxt, 80, 151, "bold 18px 'Courier New', monospace", statusCol, "center");
     }
 
     function handleAmbientAudio(t) {
@@ -886,7 +907,7 @@
       if (step !== lastHumStep) {
         lastHumStep = step;
         const notes = [110.0, 130.81, 123.47, 98.0];
-        playTone(notes[step % notes.length], 0.16, "triangle", 0.025);
+        playTone(notes[step % notes.length], 0.18, "triangle", 0.11);   // BGM（大きめ）
       }
     }
 
@@ -895,8 +916,8 @@
       vendState = "dispense";
       vendTimer = 0;
       ganjaBoughtCount++;
-      countLabel.textContent = "DEMO: +" + fmt(lastAmount);
-      sceneLabel.textContent = "DISPENSING GANJA...";
+      
+      
       playCoinInsert();
 
       setTimeout(function() {
@@ -939,7 +960,7 @@
         if (vendTimer >= VEND_DURATION) {
           vendState = "idle";
           vendTimer = 0;
-          sceneLabel.textContent = "PRESS BUY";
+          
         }
       }
 
@@ -963,74 +984,224 @@
       requestAnimationFrame(tick);
     }
 
-    function togglePlay() {
-      isPlaying = !isPlaying;
-      liveDot.classList.toggle("paused", !isPlaying);
-    }
 
-    function toggleSound() {
+
+    // =============== ここから下：GCR2を踏襲した画面まわり ===============
+    function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+    function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+    function resizeGame() {
+      const w = document.getElementById("gameWrapper"); if (!w) return;
+      w.style.transform = "translate(-50%, -50%) scale(" + Math.min(window.innerWidth / 340, window.innerHeight / 680) + ")";
+    }
+    window.addEventListener("resize", resizeGame); resizeGame();
+
+    // ---- 音（最初からON。ブラウザが止めていたら、最初の操作で鳴らす）----
+    const musicBtn = document.getElementById("btnMusicToggle");
+    function armAudio() {
+      const evs = ["touchend", "pointerup", "click", "keydown"];
+      const h = function() {
+        const c = ensureAudio(); if (!c) return;
+        if (c.state !== "running") { try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {} c.resume().catch(function() {}); }
+        else evs.forEach(function(ev) { window.removeEventListener(ev, h, true); });
+      };
+      evs.forEach(function(ev) { window.addEventListener(ev, h, true); });
+    }
+    ensureAudio(); armAudio();
+    document.addEventListener("visibilitychange", function() { if (!document.hidden && isSoundOn) { const c = ensureAudio(); if (c && c.state !== "running") { c.resume().catch(function() {}); armAudio(); } } });
+    musicBtn.addEventListener("click", function() {
       isSoundOn = !isSoundOn;
-      if (isSoundOn) {
-        ensureAudio();
-        btnSound.textContent = "🔊 SOUND ON";
-        btnSound.classList.add("active");
-        btnSound.classList.remove("sound-off");
-        playTone(587.33, 0.08, "triangle", 0.08, 880);
-      } else {
-        btnSound.textContent = "🔇 SOUND OFF";
-        btnSound.classList.remove("active");
-        btnSound.classList.add("sound-off");
-      }
-    }
+      this.innerText = isSoundOn ? "🎵 ON" : "🎵 OFF"; this.classList.toggle("is-on", isSoundOn);
+      if (isSoundOn) { ensureAudio(); armAudio(); }
+      this.blur();
+    });
 
-    btnSound.addEventListener("click", toggleSound);
-
-    // ---- 画面遷移（TOPからは下から出てくる／BACKで下へ戻る）----
-    document.getElementById("btnBack").addEventListener("click", function() {
+    // ---- 画面の行き来（TOPからは下から出てくる／BACKで下へ戻り、TOPが上から出てくる）----
+    document.getElementById("btnBackSelect").addEventListener("click", function() {
+      if (this.__going) return; this.__going = true;
       document.documentElement.classList.remove("enter-up");
-      document.body.classList.add("leave");
+      document.querySelector(".game-container").classList.add("leave");
       try { sessionStorage.setItem("gcFromVend", "1"); } catch (e) {}
       setTimeout(function() { location.href = "../"; }, 500);
     });
-    window.addEventListener("pageshow", function(e) { if (e.persisted) document.body.classList.remove("leave"); });
+    window.addEventListener("pageshow", function(e) { if (e.persisted) { document.querySelector(".game-container").classList.remove("leave"); document.getElementById("btnBackSelect").__going = false; } });
 
-    // ---- ウォレット（手順2で本物をつなぐ。今はダミー）----
-    const toastEl = document.getElementById("toast");
-    let toastTimer = null;
-    function toast(msg) {
-      toastEl.textContent = msg; toastEl.classList.add("show");
-      clearTimeout(toastTimer); toastTimer = setTimeout(function() { toastEl.classList.remove("show"); }, 2200);
+    // ---- 小さな通知 ----
+    const toastEl = document.getElementById("toast"); let toastTimer = null;
+    function toast(msg) { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function() { toastEl.classList.remove("show"); }, 2400); }
+
+    // ---- 張り紙（注意事項）----
+    const noticeModal = document.getElementById("noticeModal");
+    canvas.addEventListener("click", function(e) {
+      const r = canvas.getBoundingClientRect();
+      const lx = (e.clientX - r.left) / r.width * 160, ly = (e.clientY - r.top) / r.height * 160;
+      if (lx >= 12 && lx <= 50 && ly >= 46 && ly <= 80) noticeModal.style.display = "flex";
+    });
+    document.getElementById("noticeClose").addEventListener("click", function() { noticeModal.style.display = "none"; });
+
+    // ================= 👛 ウォレット接続（GCR2と同じ方式） =================
+    const WFLR_TOKEN = "0x1D80c49BbBCd1C0911346656B529DF9E5c2F783d";
+    const FLARE_CHAIN = { chainId: "0xe", chainName: "Flare Mainnet", nativeCurrency: { name: "Flare", symbol: "FLR", decimals: 18 }, rpcUrls: ["https://flare-api.flare.network/ext/bc/C/rpc"], blockExplorerUrls: ["https://flare-explorer.flare.network"] };
+    let walletAddress = "", ethProv = null, walletResolve = null;
+    const discovered = [];
+    window.addEventListener("eip6963:announceProvider", function(ev) {
+      const d = ev && ev.detail; if (!d || !d.provider || !d.info) return;
+      if (!discovered.some(function(w) { return w.provider === d.provider; })) discovered.push({ name: d.info.name, icon: d.info.icon, rdns: d.info.rdns || "", provider: d.provider });
+    });
+    function discoverWallets() { try { window.dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {} }
+    discoverWallets();
+    let busyTimer = null;
+    function showBusy(title, sub) {
+      const o = document.getElementById("busyOverlay"); if (!o) return;
+      document.getElementById("busyTitle").textContent = title || "LOADING..."; document.getElementById("busySub").textContent = sub || "Please wait.";
+      o.style.display = "flex"; clearTimeout(busyTimer); busyTimer = setTimeout(hideBusy, 200000);
     }
-    document.getElementById("walletBtn").addEventListener("click", function() { toast("Wallet connect: coming in the next step"); });
+    function hideBusy() { const o = document.getElementById("busyOverlay"); if (o) o.style.display = "none"; clearTimeout(busyTimer); busyTimer = null; }
+    function shortAddr(a) { return a ? a.slice(0, 6) + "…" + a.slice(-4) : ""; }
+    function updateWalletUI() { const b = document.getElementById("btnWallet"); b.textContent = walletAddress ? shortAddr(walletAddress) : "CONNECT"; b.classList.toggle("on", !!walletAddress); }
+    function doDisconnect() {
+      if (ethProv && ethProv.isWalletConnect) { try { ethProv.disconnect(); } catch (e) {} }
+      walletAddress = ""; ethProv = null; lsDel("gvWallet"); lsSet("gvWalletOff", "1"); updateWalletUI();
+    }
+    function saveWalletChoice(p) {
+      if (p && p.isWalletConnect) { lsSet("gvWallet", JSON.stringify({ wc: true })); lsDel("gvWalletOff"); return; }
+      let rdns = "", name = ""; discovered.forEach(function(w) { if (w.provider === p) { rdns = w.rdns || ""; name = w.name || ""; } });
+      lsSet("gvWallet", JSON.stringify({ rdns: rdns, name: name, injected: !rdns })); lsDel("gvWalletOff");
+    }
+    function hookProvider(p) {
+      if (!p || !p.on || p.__gvHooked) return; p.__gvHooked = true;
+      if (p.isWalletConnect) p.on("disconnect", function() { walletAddress = ""; ethProv = null; updateWalletUI(); });
+      p.on("accountsChanged", function(a) { walletAddress = (a && a[0]) || ""; if (!walletAddress) ethProv = null; updateWalletUI(); });
+    }
+    function closeWalletModal(connected) {
+      document.getElementById("walletModal").style.display = "none";
+      if (walletResolve) { const r = walletResolve; walletResolve = null; r(!!connected); }
+    }
+    let wcError = "";
+    function renderWalletModal() {
+      const list = document.getElementById("walletList"), title = document.getElementById("walletTitle");
+      list.textContent = "";
+      const add = function(tag, cls, text) { const el = document.createElement(tag); el.className = cls; el.textContent = text; list.appendChild(el); return el; };
+      if (walletAddress) {
+        title.textContent = "WALLET"; add("div", "wallet-addr", walletAddress);
+        add("button", "wallet-item", "Disconnect").addEventListener("click", function() { doDisconnect(); closeWalletModal(false); });
+        return;
+      }
+      title.textContent = "CONNECT WALLET";
+      const wallets = discovered.slice();
+      if (window.ethereum && !wallets.some(function(w) { return w.provider === window.ethereum; })) wallets.push({ name: "Browser Wallet", icon: "", provider: window.ethereum });
+      if (!wallets.length) add("div", "wallet-hint", "No wallet found in this browser. Choose WalletConnect below (Bifrost, MetaMask, etc.), or open this page in your wallet app's browser.");
+      wallets.forEach(function(w) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "wallet-item";
+        if (w.icon) { const im = document.createElement("img"); im.src = w.icon; im.alt = ""; b.appendChild(im); }
+        const sp = document.createElement("span"); sp.textContent = w.name; b.appendChild(sp);
+        b.addEventListener("click", function() { connectWith(w.provider); }); list.appendChild(b);
+      });
+      add("button", "wallet-item", "WalletConnect (Bifrost, MetaMask...)").addEventListener("click", function() { connectWithWC(); });
+      if (!wallets.length && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "")) { const a = add("a", "wallet-item", "Open in MetaMask app"); a.href = "https://metamask.app.link/dapp/" + location.host + location.pathname + location.search; }
+      if (wcError) add("div", "wallet-hint", wcError);
+    }
+    function openWalletModal() { discoverWallets(); renderWalletModal(); document.getElementById("walletModal").style.display = "flex"; }
+    function connectWallet() { return new Promise(function(resolve) { walletResolve = resolve; openWalletModal(); }); }
+    async function ensureFlare(p) {
+      const id = await p.request({ method: "eth_chainId" }); if (id === FLARE_CHAIN.chainId) return;
+      try { await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: FLARE_CHAIN.chainId }] }); }
+      catch (e) { if (e && (e.code === 4902 || /Unrecognized chain/i.test(e.message || ""))) await p.request({ method: "wallet_addEthereumChain", params: [FLARE_CHAIN] }); else throw e; }
+    }
+    const WC_PROJECT_ID = "824989a895bef4378cf37b0518a22e88";
+    const WC_MODULE_URL = "https://esm.sh/@walletconnect/ethereum-provider@2.26.0";
+    let wcPromise = null;
+    function getWcProvider() {
+      if (wcPromise) return wcPromise;
+      wcPromise = (async function() {
+        const mod = await import(WC_MODULE_URL);
+        const EP = mod.EthereumProvider || (mod.default && (mod.default.EthereumProvider || mod.default));
+        return await EP.init({ projectId: WC_PROJECT_ID, optionalChains: [14], rpcMap: { 14: FLARE_CHAIN.rpcUrls[0] }, showQrModal: true, metadata: { name: "GANJA Vending Machine", description: "GanjaFlare GAME CAT", url: location.origin, icons: [] } });
+      })().catch(function(e) { wcPromise = null; throw e; });
+      return wcPromise;
+    }
+    let wcConnecting = false;
+    async function connectWithWC() {
+      if (wcConnecting) return; wcConnecting = true; wcError = "";
+      try {
+        showBusy("LOADING WALLETCONNECT...", "Please wait a moment.\nDo not tap or go back.");
+        const p = await getWcProvider(); hideBusy();
+        if (!p.session) await p.connect();
+        const a = p.accounts && p.accounts[0]; if (!a) throw new Error("no account");
+        ethProv = p; walletAddress = a; hookProvider(p); updateWalletUI(); saveWalletChoice(p); closeWalletModal(true);
+      } catch (e) {
+        ethProv = null; walletAddress = ""; updateWalletUI(); wcError = "WalletConnect failed or was cancelled. Please try again."; renderWalletModal();
+      } finally { hideBusy(); wcConnecting = false; }
+    }
+    async function connectWith(provider) {
+      try {
+        const acc = await provider.request({ method: "eth_requestAccounts" }); if (!acc || !acc[0]) throw new Error("no account");
+        ethProv = provider; walletAddress = acc[0]; await ensureFlare(provider);
+        hookProvider(provider); updateWalletUI(); saveWalletChoice(provider); closeWalletModal(true);
+      } catch (e) { ethProv = null; walletAddress = ""; updateWalletUI(); wcError = "Wallet connection cancelled."; renderWalletModal(); }
+    }
+    async function tryRestoreWallet() {
+      if (walletAddress) return true;
+      let sv = null; try { sv = JSON.parse(lsGet("gvWallet") || (lsGet("gvWalletOff") ? "null" : (lsGet("gcr2Wallet") || "null"))); } catch (e) {}
+      if (sv && sv.wc) {
+        try { const w = await getWcProvider(); if (!walletAddress && w.session && w.accounts && w.accounts[0]) { ethProv = w; walletAddress = w.accounts[0]; hookProvider(w); updateWalletUI(); return true; } } catch (e) {}
+        return false;
+      }
+      discoverWallets();
+      let p = null;
+      if (sv) { const m = discovered.filter(function(w) { return sv.rdns ? w.rdns === sv.rdns : (sv.name && w.name === sv.name); })[0]; p = m ? m.provider : ((sv.injected && window.ethereum) ? window.ethereum : null); }
+      else if (!lsGet("gvWalletOff") && window.ethereum) p = window.ethereum;
+      if (!p || !p.request) return false;
+      try { const a = await p.request({ method: "eth_accounts" }); if (a && a[0] && !walletAddress) { ethProv = p; walletAddress = a[0]; hookProvider(p); updateWalletUI(); return true; } } catch (e) {}
+      return false;
+    }
+    document.getElementById("btnWallet").addEventListener("click", function() { openWalletModal(); });
+    document.getElementById("walletClose").addEventListener("click", function() { closeWalletModal(false); });
+    [0, 400, 1200, 2500, 4500].forEach(function(ms) { setTimeout(function() { tryRestoreWallet(); }, ms); });
 
-    // ---- 枚数を選ぶシート（必要WFLRは仮のレート。手順3で実際の見積もりに差し替え）----
-    const DEMO_RATE = 420;       // 仮：1 WFLR = 420 GANJA
-    const MAX_QTY = 1000000;
-    const sheet = document.getElementById("sheet");
-    const qtyBtns = Array.prototype.slice.call(document.querySelectorAll(".qty-btn"));
-    const qtyInput = document.getElementById("qtyInput");
-    const payEl = document.getElementById("payWflr");
-    const okBtn = document.getElementById("sheetOk");
-    let qty = 0;
-    function setQty(n) {
-      qty = (n >= 1 && n <= MAX_QTY) ? Math.floor(n) : 0;
-      payEl.textContent = qty ? (qty / DEMO_RATE).toFixed(4) + " WFLR" : "\u2014 WFLR";
-      okBtn.disabled = !qty;
-      qtyBtns.forEach(function(b) { b.classList.toggle("on", Number(b.getAttribute("data-q")) === qty); });
+    // ---- 読み取り専用のチェーン問い合わせ（ウォレットに頼らず、直接RPCへ）----
+    const FLARE_RPCS = ["https://flare-api.flare.network/ext/bc/C/rpc", "https://rpc.ankr.com/flare"];
+    async function rpcRead(method, params) {
+      for (let i = 0; i < FLARE_RPCS.length; i++) {
+        try {
+          const r = await fetch(FLARE_RPCS[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params }) });
+          const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
+        } catch (e) {}
+      }
+      throw new Error("rpc failed");
+    }
+    async function wflrBalance(addr) { return BigInt(await rpcRead("eth_call", [{ to: WFLR_TOKEN, data: "0x70a08231" + addr.toLowerCase().replace("0x", "").padStart(64, "0") }, "latest"]) || "0x0"); }
+    function fmt4(bn) { return (Number(bn / (10n ** 14n)) / 10000).toFixed(4); }
+
+    // ---- 枚数を入れるシート（手入力のみ。必要WFLRは、まだ仮のレート）----
+    const DEMO_RATE = 420, MAX_QTY = 1000000;
+    const sheet = document.getElementById("sheet"), qtyInput = document.getElementById("qtyInput"), payEl = document.getElementById("payWflr"), balEl = document.getElementById("balWflr"), msgEl = document.getElementById("sheetMsg"), okBtn = document.getElementById("sheetOk");
+    let qty = 0, balance = null;
+    function refreshSheet() {
+      const need = qty ? qty / DEMO_RATE : 0;
+      payEl.textContent = qty ? need.toFixed(4) + " WFLR" : "\u2014 WFLR";
+      balEl.textContent = balance === null ? "\u2014" : fmt4(balance) + " WFLR";
+      const short = qty && balance !== null && need > Number(balance) / 1e18;
+      msgEl.textContent = short ? "Not enough WFLR in your wallet." : "";
+      okBtn.disabled = !qty || short;
     }
     function openSheet() {
       if (vendState === "dispense") return;
-      qtyInput.value = ""; setQty(0);
-      sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false");
+      if (!walletAddress) { toast("Connect your wallet first"); connectWallet().then(function(ok) { if (ok) openSheet(); }); return; }
+      qtyInput.value = ""; qty = 0; balance = null; refreshSheet();
+      sheet.classList.add("open");
+      wflrBalance(walletAddress).then(function(b) { balance = b; refreshSheet(); }).catch(function() { balEl.textContent = "?"; });
     }
-    function closeSheet() { sheet.classList.remove("open"); sheet.setAttribute("aria-hidden", "true"); qtyInput.blur(); }
-    qtyBtns.forEach(function(b) { b.addEventListener("click", function() { qtyInput.value = ""; setQty(Number(b.getAttribute("data-q"))); }); });
-    qtyInput.addEventListener("input", function() { setQty(Number(qtyInput.value)); });
+    function closeSheet() { sheet.classList.remove("open"); qtyInput.blur(); }
+    qtyInput.addEventListener("input", function() {
+      let s = qtyInput.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 7);
+      qtyInput.value = s ? Number(s).toLocaleString("en-US") : "";
+      const n = Number(s); qty = (n >= 1 && n <= MAX_QTY) ? n : 0; refreshSheet();
+    });
     document.getElementById("sheetCancel").addEventListener("click", closeSheet);
     sheet.addEventListener("click", function(e) { if (e.target === sheet) closeSheet(); });
-    okBtn.addEventListener("click", function() { if (!qty) return; var n = qty; closeSheet(); triggerDispense(n); });
+    okBtn.addEventListener("click", function() { if (!qty) return; const n = qty; closeSheet(); triggerDispense(n); });
     document.getElementById("btnBuy").addEventListener("click", openSheet);
-    screenFrame.addEventListener("click", openSheet);
 
     window.addEventListener("load", function() {
       renderFrame(0);
