@@ -234,6 +234,8 @@
     @keyframes gvUp { from { transform: translateY(110%); } to { transform: none; } }
     .game-container.leave { transition: transform .5s cubic-bezier(.6, 0, .4, 1); transform: translateY(110%); }
     .vend-col { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; padding: 56px 0 72px; gap: 12px; }
+    .music-btn.need-tap { animation: tapPulse 1s ease-in-out infinite; }
+    @keyframes tapPulse { 50% { box-shadow: 0 0 16px rgba(52, 211, 153, 0.95); transform: scale(1.07); } }
     .screen-wrap { position: relative; width: 316px; height: 316px; }
     .tx-link { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 34px; box-sizing: border-box; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgba(6, 9, 17, 0.94); border-top: 1px solid #334155; border-radius: 0 0 9px 9px; text-decoration: none; font-family: 'Courier New', monospace; font-weight: 700; }
     .tx-link .t1 { font-size: 10px; letter-spacing: 1px; color: #34d399; }
@@ -305,7 +307,7 @@
           <div class="screen-wrap"><canvas id="movieCanvas" width="480" height="480"></canvas><a id="txLink" class="tx-link" target="_blank" rel="noopener noreferrer" href="#"><span class="t1">PURCHASE COMPLETE</span><span class="t2" id="txText"></span></a></div>
           <div class="mode-buttons">
             <button id="btnBuy" class="start-btn normal-btn">BUY GANJA</button>
-            <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&and; BACK TO GAME SELECT</button>
+            <a id="btnBackSelect" class="start-btn" href="../" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&and; BACK TO GAME SELECT</a>
           </div>
         </div>
       </div>
@@ -1047,20 +1049,22 @@
     }
     ensureAudio(); armAudio();
     document.addEventListener("visibilitychange", function() { if (!document.hidden && isSoundOn) { const c = ensureAudio(); if (c && c.state !== "running") { c.resume().catch(function() {}); armAudio(); } } });
+    function syncMusicBtn() {
+      const blocked = isSoundOn && audioCtx && audioCtx.state !== "running";
+      musicBtn.innerText = !isSoundOn ? "🎵 OFF" : (blocked ? "🎵 TAP" : "🎵 ON");
+      musicBtn.classList.toggle("is-on", isSoundOn); musicBtn.classList.toggle("need-tap", !!blocked);
+    }
+    setInterval(syncMusicBtn, 400);
     musicBtn.addEventListener("click", function() {
       isSoundOn = !isSoundOn;
-      this.innerText = isSoundOn ? "🎵 ON" : "🎵 OFF"; this.classList.toggle("is-on", isSoundOn);
       if (isSoundOn) { ensureAudio(); armAudio(); }
-      this.blur();
+      syncMusicBtn(); this.blur();
     });
 
     // ---- 画面の行き来（TOPからは下から出てくる／BACKで下へ戻り、TOPが上から出てくる）----
-    document.getElementById("btnBackSelect").addEventListener("click", function() {
-      if (this.__going) return; this.__going = true;
-      try { sessionStorage.setItem("gcFromVend", "1"); } catch (e) {}
-      location.href = "../";   // すぐに移動（タップを移動先に引き継いで、TOPのBGMが自動で鳴るように）。スライドは、ブラウザの画面遷移アニメーションが行う
-    });
-    window.addEventListener("pageshow", function(e) { if (e.persisted) { document.querySelector(".game-container").classList.remove("leave"); document.getElementById("btnBackSelect").__going = false; } });
+    // 移動そのものは、ブラウザ標準のリンク移動に任せる（タップ直後の移動として扱われ、TOPで音が鳴りやすい）
+    document.getElementById("btnBackSelect").addEventListener("click", function() { try { sessionStorage.setItem("gcFromVend", "1"); } catch (e) {} });
+    window.addEventListener("pageshow", function(e) { if (e.persisted) { document.querySelector(".game-container").classList.remove("leave"); } });
 
     // ---- 小さな通知 ----
     const toastEl = document.getElementById("toast"); let toastTimer = null;
