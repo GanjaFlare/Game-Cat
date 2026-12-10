@@ -299,7 +299,7 @@
           <div class="pay-row"><span>YOU PAY</span><b id="payWflr">&mdash; WFLR</b></div>
           <div class="pay-row small"><span>YOUR WFLR</span><b id="balWflr">&mdash;</b></div>
           <div id="sheetMsg" class="sheet-msg"></div>
-          <div class="route-note">The cheaper of BlazeSwap and SparkDEX is picked automatically. Buy only.</div>
+          <div id="routeLine" class="route-note">The cheaper of BlazeSwap and SparkDEX is picked automatically. Buy only.</div>
           <div class="demo-note">DEMO: no real purchase yet</div>
           <div class="sheet-actions">
             <button id="sheetCancel" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;">CANCEL</button>
@@ -394,6 +394,23 @@
     function playVendingClunk() {
       playTone(110, 0.12, "sawtooth", 0.12, 45);
       setTimeout(function() { playTone(160, 0.1, "square", 0.08, 60); }, 140);
+    }
+
+    function playBoing() {   // GCR2のボタンと同じ「ぴょいん！」
+      if (!isSoundOn) return;
+      const c = ensureAudio(); if (!c) return;
+      if (c.state !== "running") c.resume().catch(function() {});
+      const t = c.currentTime, o = c.createOscillator(), gn = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(260, t);
+      o.frequency.exponentialRampToValueAtTime(1100, t + 0.09);
+      o.frequency.exponentialRampToValueAtTime(700, t + 0.16);
+      o.frequency.exponentialRampToValueAtTime(980, t + 0.26);
+      o.frequency.exponentialRampToValueAtTime(520, t + 0.42);
+      lfo.frequency.value = 28; lg.gain.value = 40; lfo.connect(lg); lg.connect(o.frequency);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.22, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      o.connect(gn); gn.connect(c.destination);
+      o.start(t); o.stop(t + 0.47); lfo.start(t); lfo.stop(t + 0.47);
     }
 
     function playGetGanja() {
@@ -775,10 +792,11 @@
 
       // 脚（その場でじっと立っている）
       ctx.fillStyle = bodyColor;
-      ctx.fillRect(x + 2, 119, 5, 7);
-      ctx.fillRect(x + 9, 119, 5, 7);
-      ctx.fillRect(x + 17, 119, 5, 7);
-      ctx.fillRect(x + 23, 119, 5, 7);
+      const legTop = y + 19, legH = 126 - legTop;   // 足の裏は地面に固定、脚の上端は体の下端にぴったりつなぐ
+      ctx.fillRect(x + 2, legTop, 5, legH);
+      ctx.fillRect(x + 9, legTop, 5, legH);
+      ctx.fillRect(x + 17, legTop, 5, legH);
+      ctx.fillRect(x + 23, legTop, 5, legH);
 
       ctx.restore();
 
@@ -906,8 +924,10 @@
       const step = Math.floor(t * 3.0);
       if (step !== lastHumStep) {
         lastHumStep = step;
-        const notes = [110.0, 130.81, 123.47, 98.0];
-        playTone(notes[step % notes.length], 0.18, "triangle", 0.11);   // BGM（大きめ）
+        const notes = [110.0, 130.81, 123.47, 98.0];   // もとの音程（スマホのスピーカーでは低すぎて聞こえない）
+        const nf = notes[step % notes.length];
+        playTone(nf * 4, 0.16, "triangle", 0.3);   // 2オクターブ上げて、大きく
+        playTone(nf * 2, 0.16, "square", 0.05);    // 少し硬い音を重ねる
       }
     }
 
@@ -1173,35 +1193,102 @@
     async function wflrBalance(addr) { return BigInt(await rpcRead("eth_call", [{ to: WFLR_TOKEN, data: "0x70a08231" + addr.toLowerCase().replace("0x", "").padStart(64, "0") }, "latest"]) || "0x0"); }
     function fmt4(bn) { return (Number(bn / (10n ** 14n)) / 10000).toFixed(4); }
 
-    // ---- 枚数を入れるシート（手入力のみ。必要WFLRは、まだ仮のレート）----
-    const DEMO_RATE = 420, MAX_QTY = 1000000;
-    const sheet = document.getElementById("sheet"), qtyInput = document.getElementById("qtyInput"), payEl = document.getElementById("payWflr"), balEl = document.getElementById("balWflr"), msgEl = document.getElementById("sheetMsg"), okBtn = document.getElementById("sheetOk");
-    let qty = 0, balance = null;
+    // ---- 両DEXの見積もり（読み取りだけ。お金は動かない）----
+    // BEGIN QUOTE
+    const GANJA_TOKEN = "0x9aa42de5ec6f3b3bbf252bf8ac81acb338d888b7";
+    const BLAZE_ROUTER = "0xe3A1b355ca63abCBC9589334B5e609583C7BAa06";    // BlazeSwap V2 Router
+    const SPARK_ROUTER = "0x8a1E35F5c98C4E85B36B7B253222eE17773b2781";    // SparkDEX V3.1 SwapRouter
+    const SPARK_QUOTER = "0x5B5513c55fd06e2658010c121c37b07fC8e8B705";    // SparkDEX V3.1 QuoterV2（外部情報。下で、ルーターと同じfactoryか自動チェック）
+    const SPARK_FEES = [100, 500, 3000, 10000];
+    function wordAddr(a) { return a.toLowerCase().replace("0x", "").padStart(64, "0"); }
+    function wordUint(n) { return BigInt(n).toString(16).padStart(64, "0"); }
+    function splitWords(hex) { const h = (hex || "0x").slice(2), out = []; for (let i = 0; i + 64 <= h.length; i += 64) out.push(h.slice(i, i + 64)); return out; }
+    async function rpcBatch(calls) {
+      const payload = calls.map(function(c, i) { return { jsonrpc: "2.0", id: i + 1, method: "eth_call", params: [c, "latest"] }; });
+      for (let u = 0; u < FLARE_RPCS.length; u++) {
+        try {
+          const r = await fetch(FLARE_RPCS[u], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          const j = await r.json(); if (!Array.isArray(j)) throw new Error("no batch");
+          const out = new Array(calls.length).fill(null);
+          j.forEach(function(x) { if (x && !x.error && x.result && x.result !== "0x") out[x.id - 1] = x.result; });
+          return out;
+        } catch (e) {}
+      }
+      return Promise.all(calls.map(function(c) { return rpcRead("eth_call", [c, "latest"]).then(function(r) { return r && r !== "0x" ? r : null; }).catch(function() { return null; }); }));
+    }
+    // outBN：買いたいGANJA（最小単位）。必要なWFLRを、BlazeSwapとSparkDEX（手数料の全段階）に聞く
+    async function getQuotes(outBN) {
+      const calls = [{ to: BLAZE_ROUTER, data: "0x1f00ca74" + wordUint(outBN) + wordUint(64) + wordUint(2) + wordAddr(WFLR_TOKEN) + wordAddr(GANJA_TOKEN) }];
+      SPARK_FEES.forEach(function(fee) { calls.push({ to: SPARK_QUOTER, data: "0xbd21704a" + wordAddr(WFLR_TOKEN) + wordAddr(GANJA_TOKEN) + wordUint(outBN) + wordUint(fee) + wordUint(0) }); });
+      calls.push({ to: SPARK_ROUTER, data: "0xc45a0155" }, { to: SPARK_QUOTER, data: "0xc45a0155" });
+      const res = await rpcBatch(calls);
+      let blaze = null, spark = null, sparkNote = "";
+      const bw = res[0] ? splitWords(res[0]) : [];
+      if (bw.length >= 4 && Number(BigInt("0x" + bw[1])) === 2 && BigInt("0x" + bw[3]) === BigInt(outBN)) { const v = BigInt("0x" + bw[2]); if (v > 0n) blaze = v; }
+      const fa = res[calls.length - 2] ? splitWords(res[calls.length - 2])[0] : "", fb = res[calls.length - 1] ? splitWords(res[calls.length - 1])[0] : "";
+      const sparkValid = !!fa && fa === fb && /[1-9a-f]/.test(fa);   // 見積もり用コントラクトが、公式ルーターと同じ系統か
+      if (!sparkValid) sparkNote = "SparkDEX quote unavailable";
+      else SPARK_FEES.forEach(function(fee, i) {
+        if (!res[1 + i]) return; const w = splitWords(res[1 + i]); if (w.length < 4) return;
+        const v = BigInt("0x" + w[0]); if (v > 0n && (!spark || v < spark.amountIn)) spark = { amountIn: v, fee: fee };
+      });
+      let best = null;
+      if (blaze !== null) best = { dex: "BlazeSwap", amountIn: blaze };
+      if (spark && (!best || spark.amountIn < best.amountIn)) best = { dex: "SparkDEX", amountIn: spark.amountIn, fee: spark.fee };
+      return { blaze: blaze, spark: spark, best: best, sparkNote: sparkNote };
+    }
+    // END QUOTE
+
+    // ---- 枚数を入れるシート（手入力のみ）----
+    const MAX_QTY = 1000000, DEFAULT_ROUTE = "The cheaper of BlazeSwap and SparkDEX is picked automatically. Buy only.";
+    const sheet = document.getElementById("sheet"), qtyInput = document.getElementById("qtyInput"), payEl = document.getElementById("payWflr"), balEl = document.getElementById("balWflr"), msgEl = document.getElementById("sheetMsg"), routeEl = document.getElementById("routeLine"), okBtn = document.getElementById("sheetOk");
+    let qty = 0, balance = null, best = null, quoting = false, quoteErr = "", quoteSeq = 0, quoteTimer = null, refreshTimer = null;
+    function ceil4(bn) { return (Number((bn + 10n ** 14n - 1n) / (10n ** 14n)) / 10000).toFixed(4); }
     function refreshSheet() {
-      const need = qty ? qty / DEMO_RATE : 0;
-      payEl.textContent = qty ? need.toFixed(4) + " WFLR" : "\u2014 WFLR";
+      payEl.textContent = best ? "\u2248 " + ceil4(best.amountIn) + " WFLR" : (quoting ? "..." : "\u2014 WFLR");
       balEl.textContent = balance === null ? "\u2014" : fmt4(balance) + " WFLR";
-      const short = qty && balance !== null && need > Number(balance) / 1e18;
-      msgEl.textContent = short ? "Not enough WFLR in your wallet." : "";
-      okBtn.disabled = !qty || short;
+      const short = !!best && balance !== null && best.amountIn > balance;
+      msgEl.textContent = short ? "Not enough WFLR in your wallet." : quoteErr;
+      okBtn.disabled = !qty || !best || short;
+    }
+    async function doQuote() {
+      const my = ++quoteSeq;
+      if (!qty) { best = null; quoteErr = ""; quoting = false; routeEl.textContent = DEFAULT_ROUTE; refreshSheet(); return; }
+      quoting = true; quoteErr = ""; routeEl.textContent = "Checking prices..."; refreshSheet();
+      let r = null; try { r = await getQuotes(BigInt(qty) * 10n ** 18n); } catch (e) {}
+      if (my !== quoteSeq) return;
+      quoting = false; best = r && r.best ? r.best : null;
+      if (!best) { quoteErr = "Could not get a price. Try a smaller amount, or try again in a moment."; routeEl.textContent = DEFAULT_ROUTE; }
+      else {
+        const f = function(v) { return v === null ? "n/a" : ceil4(v); };
+        routeEl.textContent = "Best price: " + best.dex + ".  BlazeSwap " + f(r.blaze) + "  /  SparkDEX " + f(r.spark ? r.spark.amountIn : null) + " WFLR" + (r.sparkNote ? "  (" + r.sparkNote + ")" : "");
+      }
+      refreshSheet();
     }
     function openSheet() {
       if (vendState === "dispense") return;
       if (!walletAddress) { toast("Connect your wallet first"); connectWallet().then(function(ok) { if (ok) openSheet(); }); return; }
-      qtyInput.value = ""; qty = 0; balance = null; refreshSheet();
+      qtyInput.value = ""; qty = 0; balance = null; best = null; quoteErr = ""; routeEl.textContent = DEFAULT_ROUTE; refreshSheet();
       sheet.classList.add("open");
       wflrBalance(walletAddress).then(function(b) { balance = b; refreshSheet(); }).catch(function() { balEl.textContent = "?"; });
+      clearInterval(refreshTimer); refreshTimer = setInterval(function() { if (qty && !quoting) doQuote(); }, 15000);
     }
-    function closeSheet() { sheet.classList.remove("open"); qtyInput.blur(); }
+    function closeSheet() { sheet.classList.remove("open"); qtyInput.blur(); clearInterval(refreshTimer); clearTimeout(quoteTimer); quoteSeq++; }
     qtyInput.addEventListener("input", function() {
       let s = qtyInput.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 7);
       qtyInput.value = s ? Number(s).toLocaleString("en-US") : "";
-      const n = Number(s); qty = (n >= 1 && n <= MAX_QTY) ? n : 0; refreshSheet();
+      const n = Number(s); qty = (n >= 1 && n <= MAX_QTY) ? n : 0;
+      best = null; quoteErr = ""; refreshSheet();
+      clearTimeout(quoteTimer); quoteTimer = setTimeout(doQuote, 450);
     });
     document.getElementById("sheetCancel").addEventListener("click", closeSheet);
     sheet.addEventListener("click", function(e) { if (e.target === sheet) closeSheet(); });
-    okBtn.addEventListener("click", function() { if (!qty) return; const n = qty; closeSheet(); triggerDispense(n); });
-    document.getElementById("btnBuy").addEventListener("click", openSheet);
+    okBtn.addEventListener("click", function() { if (!qty || !best) return; const n = qty; closeSheet(); triggerDispense(n); });
+    document.getElementById("btnBuy").addEventListener("click", function() {
+      playBoing();
+      this.classList.remove("pressed"); void this.offsetWidth; this.classList.add("pressed");   // 押した演出（GCR2と同じ）
+      openSheet();
+    });
 
     window.addEventListener("load", function() {
       renderFrame(0);
