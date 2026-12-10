@@ -12,7 +12,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#0f172a">
-  <script>try{if(sessionStorage.getItem("gcVendIn")){sessionStorage.removeItem("gcVendIn");document.documentElement.className+=("PageRevealEvent" in window)?" vt-up":" enter-up";}}catch(e){}</script>
   <style>
     body { 
       margin: 0; 
@@ -217,22 +216,7 @@
       text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
     }
   
-    @view-transition { navigation: auto; }
-    html::view-transition { background: #0f172a; }
-    ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-duration: .55s; animation-fill-mode: both; }
-    html.vt-up::view-transition-old(root) { animation-name: vtOutTop; animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
-    html.vt-up::view-transition-new(root) { animation-name: vtInBottom; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
-    html.vt-down::view-transition-old(root) { animation-name: vtOutBottom; animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
-    html.vt-down::view-transition-new(root) { animation-name: vtInTop; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
-    @keyframes vtOutTop { to { transform: translateY(-105%); } }
-    @keyframes vtInBottom { from { transform: translateY(105%); } }
-    @keyframes vtOutBottom { to { transform: translateY(105%); } }
-    @keyframes vtInTop { from { transform: translateY(-105%); } }
     html { background: #0f172a; }
-    html.enter-up { overflow: hidden; }
-    html.enter-up .game-container { animation: gvUp .55s cubic-bezier(.2, .7, .3, 1) both; }
-    @keyframes gvUp { from { transform: translateY(110%); } to { transform: none; } }
-    .game-container.leave { transition: transform .5s cubic-bezier(.6, 0, .4, 1); transform: translateY(110%); }
     .vend-col { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; padding: 56px 0 72px; gap: 12px; }
     .music-btn.need-tap { animation: tapPulse 1s ease-in-out infinite; }
     @keyframes tapPulse { 50% { box-shadow: 0 0 16px rgba(52, 211, 153, 0.95); transform: scale(1.07); } }
@@ -1060,10 +1044,7 @@
       syncMusicBtn(); this.blur();
     });
 
-    // ---- 画面の行き来（TOPからは下から出てくる／BACKで下へ戻り、TOPが上から出てくる）----
-    // 移動そのものは、ブラウザ標準のリンク移動に任せる（タップ直後の移動として扱われ、TOPで音が鳴りやすい）
-    document.getElementById("btnBackSelect").addEventListener("click", function() { try { sessionStorage.setItem("gcFromVend", "1"); } catch (e) {} });
-    window.addEventListener("pageshow", function(e) { if (e.persisted) { document.querySelector(".game-container").classList.remove("leave"); } });
+    window.addEventListener("pagehide", function() { try { if (audioCtx) { audioCtx.close(); audioCtx = null; } } catch (e) {} });   // ページを離れるとき、音の部品を閉じる
 
     // ---- 小さな通知 ----
     const toastEl = document.getElementById("toast"); let toastTimer = null;
