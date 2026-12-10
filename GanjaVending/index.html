@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#0f172a">
-  <script>try{if(sessionStorage.getItem("gcVendIn")){sessionStorage.removeItem("gcVendIn");document.documentElement.className+=" enter-up";}}catch(e){}</script>
+  <script>try{if(sessionStorage.getItem("gcVendIn")){sessionStorage.removeItem("gcVendIn");document.documentElement.className+=("PageRevealEvent" in window)?" vt-up":" enter-up";}}catch(e){}</script>
   <style>
     body { 
       margin: 0; 
@@ -217,12 +217,27 @@
       text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
     }
   
+    @view-transition { navigation: auto; }
+    html::view-transition { background: #0f172a; }
+    ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-duration: .55s; animation-fill-mode: both; }
+    html.vt-up::view-transition-old(root) { animation-name: vtOutTop; animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    html.vt-up::view-transition-new(root) { animation-name: vtInBottom; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+    html.vt-down::view-transition-old(root) { animation-name: vtOutBottom; animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    html.vt-down::view-transition-new(root) { animation-name: vtInTop; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+    @keyframes vtOutTop { to { transform: translateY(-105%); } }
+    @keyframes vtInBottom { from { transform: translateY(105%); } }
+    @keyframes vtOutBottom { to { transform: translateY(105%); } }
+    @keyframes vtInTop { from { transform: translateY(-105%); } }
     html { background: #0f172a; }
     html.enter-up { overflow: hidden; }
     html.enter-up .game-container { animation: gvUp .55s cubic-bezier(.2, .7, .3, 1) both; }
     @keyframes gvUp { from { transform: translateY(110%); } to { transform: none; } }
     .game-container.leave { transition: transform .5s cubic-bezier(.6, 0, .4, 1); transform: translateY(110%); }
     .vend-col { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; padding: 56px 0 72px; gap: 12px; }
+    .screen-wrap { position: relative; width: 316px; height: 316px; }
+    .tx-link { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 34px; box-sizing: border-box; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgba(6, 9, 17, 0.94); border-top: 1px solid #334155; border-radius: 0 0 9px 9px; text-decoration: none; font-family: 'Courier New', monospace; font-weight: 700; }
+    .tx-link .t1 { font-size: 10px; letter-spacing: 1px; color: #34d399; }
+    .tx-link .t2 { font-size: 10px; color: #93c5fd; text-decoration: underline; }
     #movieCanvas { width: 316px; height: 316px; display: block; box-sizing: border-box; border: 3px solid #475569; border-radius: 12px; background: #060911; box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.85), 0 0 22px rgba(168, 85, 247, 0.16); touch-action: manipulation; }
     .sheet { position: absolute; inset: 0; z-index: 350; background: rgba(2, 6, 23, 0.78); display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .25s; border-radius: 10px 10px 40px 10px; overflow: hidden; }
     .sheet.open { opacity: 1; pointer-events: auto; }
@@ -287,7 +302,7 @@
 
         <div class="vend-col">
           <h1 class="title-glow" style="font-size: 22px; margin-bottom: 5px; white-space: nowrap;">GANJA VENDING MACHINE</h1>
-          <canvas id="movieCanvas" width="480" height="480"></canvas>
+          <div class="screen-wrap"><canvas id="movieCanvas" width="480" height="480"></canvas><a id="txLink" class="tx-link" target="_blank" rel="noopener noreferrer" href="#"><span class="t1">PURCHASE COMPLETE</span><span class="t2" id="txText"></span></a></div>
           <div class="mode-buttons">
             <button id="btnBuy" class="start-btn normal-btn">BUY GANJA</button>
             <button id="btnBackSelect" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;font-size:12px;">&and; BACK TO GAME SELECT</button>
@@ -1042,10 +1057,8 @@
     // ---- 画面の行き来（TOPからは下から出てくる／BACKで下へ戻り、TOPが上から出てくる）----
     document.getElementById("btnBackSelect").addEventListener("click", function() {
       if (this.__going) return; this.__going = true;
-      document.documentElement.classList.remove("enter-up");
-      document.querySelector(".game-container").classList.add("leave");
       try { sessionStorage.setItem("gcFromVend", "1"); } catch (e) {}
-      setTimeout(function() { location.href = "../"; }, 500);
+      location.href = "../";   // すぐに移動（タップを移動先に引き継いで、TOPのBGMが自動で鳴るように）。スライドは、ブラウザの画面遷移アニメーションが行う
     });
     window.addEventListener("pageshow", function(e) { if (e.persisted) { document.querySelector(".game-container").classList.remove("leave"); document.getElementById("btnBackSelect").__going = false; } });
 
@@ -1319,11 +1332,15 @@
       }
       return null;
     }
-    let buying = false;
+    const EXPLORER_TX = "https://flare-explorer.flare.network/tx/";
+    let buying = false, lastTx = "";
+    const txEl = document.getElementById("txLink");
+    setInterval(function() { txEl.style.display = (lastTx && vendState !== "dispense") ? "flex" : "none"; }, 250);   // コインの演出が終わったら、リンクを出す
+    function showTxLink(hash) { lastTx = hash; txEl.href = EXPLORER_TX + hash; document.getElementById("txText").textContent = "TX " + hash.slice(0, 8) + "..." + hash.slice(-6) + "  (VIEW)"; }
     async function buyNow() {
       if (buying || !qty || !best) return;
       if (!walletAddress || !ethProv) { toast("Connect your wallet first"); return; }
-      buying = true;
+      buying = true; lastTx = "";
       const n = qty, maxIn = maxInOf(best.amountIn), outBN = BigInt(n) * 10n ** 18n, owner = walletAddress, prov = ethProv;
       try {
         showBusy("CHECKING PRICE...", "One moment.");
@@ -1353,7 +1370,7 @@
         const rc2 = await waitTx(h2, 180000);
         if (!rc2) throw new UserMsg("Still waiting for confirmation. Check your wallet (" + h2.slice(0, 10) + "...) before trying again.");
         if (rc2.status !== "0x1") throw new UserMsg("The purchase failed on the blockchain. No GANJA was bought.");
-        hideBusy(); closeSheet(); triggerDispense(n);   // 成功：コインがジャラジャラ出る
+        hideBusy(); closeSheet(); showTxLink(h2); triggerDispense(n);   // 成功：コインがジャラジャラ出る。演出のあと、完了のリンクを出す
       } catch (e) { hideBusy(); toast(e instanceof UserMsg ? e.message : errText(e), 5000); }
       finally { buying = false; }
     }
