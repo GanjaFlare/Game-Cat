@@ -241,6 +241,8 @@
     #sheetOk:disabled { opacity: 0.4; }
     .notice-list { text-align: left; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; line-height: 1.55; color: #cbd5e1; max-height: 400px; overflow-y: auto; margin: 8px 0 0; padding-left: 16px; -webkit-user-select: text; user-select: text; }
     .notice-list li { margin-bottom: 7px; }
+    #qtyInput { -webkit-user-select: text; user-select: text; ime-mode: disabled; }
+    .busy-overlay { z-index: 500; }
     .toast { position: absolute; left: 50%; top: 64px; transform: translate(-50%, -12px); z-index: 400; max-width: 80%; background: #0f172a; color: #e2e8f0; border: 1px solid #34d399; border-radius: 10px; padding: 8px 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
   </style>
@@ -272,7 +274,8 @@
             <ul class="notice-list">
               <li>This machine only sells $GANJA. You can buy here, but you cannot sell.</li>
               <li>Pay with WFLR only (not FLR). Keep a little FLR in your wallet for network fees.</li>
-              <li>Prices move all the time. The amount shown is an estimate, and a trade fails safely if the price moves too far.</li>
+              <li>Prices move all the time. The amount shown is an estimate. You never pay more than 1% above it, and the trade is cancelled if the price moves further.</li>
+              <li>The first time, your wallet may ask twice: once to allow WFLR, then once to buy.</li>
               <li>The cheaper of BlazeSwap and SparkDEX is chosen for you. The swap runs on their smart contracts. This page never holds your funds.</li>
               <li>Blockchain transactions cannot be undone. Check the amount before you confirm.</li>
               <li>Best used inside your wallet app's browser. Connecting from Safari or Chrome with WalletConnect also works, but minor glitches may occur.</li>
@@ -300,7 +303,7 @@
           <div class="pay-row small"><span>YOUR WFLR</span><b id="balWflr">&mdash;</b></div>
           <div id="sheetMsg" class="sheet-msg"></div>
           <div id="routeLine" class="route-note">The cheaper of BlazeSwap and SparkDEX is picked automatically. Buy only.</div>
-          <div class="demo-note">DEMO: no real purchase yet</div>
+          <div id="maxLine" class="route-note" style="font-weight:700;color:#cbd5e1;">Max you will pay (1% price limit): &mdash;</div>
           <div class="sheet-actions">
             <button id="sheetCancel" class="start-btn" style="background:#334155;color:#e2e8f0;box-shadow:0 4px 0 #1e293b;">CANCEL</button>
             <button id="sheetOk" class="start-btn normal-btn" disabled>INSERT WFLR</button>
@@ -1048,7 +1051,7 @@
 
     // ---- 小さな通知 ----
     const toastEl = document.getElementById("toast"); let toastTimer = null;
-    function toast(msg) { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function() { toastEl.classList.remove("show"); }, 2400); }
+    function toast(msg, ms) { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function() { toastEl.classList.remove("show"); }, ms || 2400); }
 
     // ---- 張り紙（注意事項）----
     const noticeModal = document.getElementById("noticeModal");
@@ -1239,6 +1242,14 @@
     }
     // END QUOTE
 
+    // ---- 購入（価格の上限は、見せた金額の+1%）----
+    // BEGIN BUY
+    function maxInOf(v) { return (v * 101n + 99n) / 100n; }
+    function encApprove(spender, amount) { return "0x095ea7b3" + wordAddr(spender) + wordUint(amount); }
+    function encBlazeBuy(out, maxIn, to, deadline) { return "0x8803dbee" + wordUint(out) + wordUint(maxIn) + wordUint(160) + wordAddr(to) + wordUint(deadline) + wordUint(2) + wordAddr(WFLR_TOKEN) + wordAddr(GANJA_TOKEN); }
+    function encSparkBuy(fee, out, maxIn, to, deadline) { return "0xdb3e2198" + wordAddr(WFLR_TOKEN) + wordAddr(GANJA_TOKEN) + wordUint(fee) + wordAddr(to) + wordUint(deadline) + wordUint(out) + wordUint(maxIn) + wordUint(0); }
+    // END BUY
+
     // ---- 枚数を入れるシート（手入力のみ）----
     const MAX_QTY = 1000000, DEFAULT_ROUTE = "The cheaper of BlazeSwap and SparkDEX is picked automatically. Buy only.";
     const sheet = document.getElementById("sheet"), qtyInput = document.getElementById("qtyInput"), payEl = document.getElementById("payWflr"), balEl = document.getElementById("balWflr"), msgEl = document.getElementById("sheetMsg"), routeEl = document.getElementById("routeLine"), okBtn = document.getElementById("sheetOk");
@@ -1247,8 +1258,10 @@
     function refreshSheet() {
       payEl.textContent = best ? "\u2248 " + ceil4(best.amountIn) + " WFLR" : (quoting ? "..." : "\u2014 WFLR");
       balEl.textContent = balance === null ? "\u2014" : fmt4(balance) + " WFLR";
-      const short = !!best && balance !== null && best.amountIn > balance;
-      msgEl.textContent = short ? "Not enough WFLR in your wallet." : quoteErr;
+      const mx = best ? maxInOf(best.amountIn) : null;
+      document.getElementById("maxLine").textContent = "Max you will pay (1% price limit): " + (mx ? ceil4(mx) + " WFLR" : "\u2014");
+      const short = !!best && balance !== null && mx > balance;
+      msgEl.textContent = short ? "Not enough WFLR (you need up to " + ceil4(mx) + ")." : quoteErr;
       okBtn.disabled = !qty || !best || short;
     }
     async function doQuote() {
@@ -1270,20 +1283,83 @@
       if (!walletAddress) { toast("Connect your wallet first"); connectWallet().then(function(ok) { if (ok) openSheet(); }); return; }
       qtyInput.value = ""; qty = 0; balance = null; best = null; quoteErr = ""; routeEl.textContent = DEFAULT_ROUTE; refreshSheet();
       sheet.classList.add("open");
+      if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) setTimeout(function() { try { qtyInput.focus({ preventScroll: true }); } catch (e) {} }, 320);
       wflrBalance(walletAddress).then(function(b) { balance = b; refreshSheet(); }).catch(function() { balEl.textContent = "?"; });
       clearInterval(refreshTimer); refreshTimer = setInterval(function() { if (qty && !quoting) doQuote(); }, 15000);
     }
     function closeSheet() { sheet.classList.remove("open"); qtyInput.blur(); clearInterval(refreshTimer); clearTimeout(quoteTimer); quoteSeq++; }
-    qtyInput.addEventListener("input", function() {
-      let s = qtyInput.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 7);
+    let qtyComposing = false;
+    function onQtyInput() {
+      const raw = qtyInput.value.replace(/[\uFF10-\uFF19]/g, function(c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });   // 全角の数字も受け付ける
+      const s = raw.replace(/\D/g, "").replace(/^0+/, "").slice(0, 7);
       qtyInput.value = s ? Number(s).toLocaleString("en-US") : "";
       const n = Number(s); qty = (n >= 1 && n <= MAX_QTY) ? n : 0;
       best = null; quoteErr = ""; refreshSheet();
       clearTimeout(quoteTimer); quoteTimer = setTimeout(doQuote, 450);
-    });
+    }
+    qtyInput.addEventListener("compositionstart", function() { qtyComposing = true; });   // 日本語入力の変換中は、確定するまで触らない
+    qtyInput.addEventListener("compositionend", function() { qtyComposing = false; onQtyInput(); });
+    qtyInput.addEventListener("input", function(e) { if (qtyComposing || e.isComposing) return; onQtyInput(); });
+
+    // ---- 買う（許可 → 試運転 → 購入 → 確認）----
+    class UserMsg extends Error {}
+    function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+    function errText(e) {
+      const m = ((e && e.message) || "").toLowerCase();
+      if (e && (e.code === 4001 || e.code === "ACTION_REJECTED")) return "Cancelled in your wallet.";
+      if (m.indexOf("reject") >= 0 || m.indexOf("denied") >= 0 || m.indexOf("cancel") >= 0) return "Cancelled in your wallet.";
+      return "Something went wrong. Nothing was bought. Please try again.";
+    }
+    async function waitTx(hash, ms) {
+      const t0 = Date.now();
+      while (Date.now() - t0 < ms) {
+        let rc = null; try { rc = await rpcRead("eth_getTransactionReceipt", [hash]); } catch (e) {}
+        if (rc) return rc;
+        await sleep(2000);
+      }
+      return null;
+    }
+    let buying = false;
+    async function buyNow() {
+      if (buying || !qty || !best) return;
+      if (!walletAddress || !ethProv) { toast("Connect your wallet first"); return; }
+      buying = true;
+      const n = qty, maxIn = maxInOf(best.amountIn), outBN = BigInt(n) * 10n ** 18n, owner = walletAddress, prov = ethProv;
+      try {
+        showBusy("CHECKING PRICE...", "One moment.");
+        try { const id = await prov.request({ method: "eth_chainId" }); if (parseInt(id, 16) !== 14) await ensureFlare(prov); } catch (e) { throw new UserMsg("Please switch your wallet to the Flare network."); }
+        const r = await getQuotes(outBN);   // 直前にもう一度、価格を確認
+        if (!r.best || r.best.amountIn > maxIn) throw new UserMsg("The price moved. Please check the new price and try again.");
+        const route = r.best, spender = route.dex === "SparkDEX" ? SPARK_ROUTER : BLAZE_ROUTER;
+        if ((await wflrBalance(owner)) < maxIn) throw new UserMsg("Not enough WFLR.");
+        const al = BigInt((await rpcRead("eth_call", [{ to: WFLR_TOKEN, data: "0xdd62ed3e" + wordAddr(owner) + wordAddr(spender) }, "latest"])) || "0x0");
+        const needApprove = al < maxIn;
+        if (needApprove) {   // 許可は、必要な金額ぶんだけ（無制限にはしない）
+          showBusy("STEP 1/2: ALLOW WFLR", "Confirm in your wallet.\nThis lets " + route.dex + " use up to " + ceil4(maxIn) + " WFLR.");
+          const h1 = await prov.request({ method: "eth_sendTransaction", params: [{ from: owner, to: WFLR_TOKEN, data: encApprove(spender, maxIn), value: "0x0" }] });
+          showBusy("CONFIRMING...", "Waiting for the blockchain.\nPlease do not close this page.");
+          const rc1 = await waitTx(h1, 120000);
+          if (!rc1) throw new UserMsg("The approval is taking too long. Check your wallet, then try again.");
+          if (rc1.status !== "0x1") throw new UserMsg("The approval failed. Nothing was bought.");
+        }
+        const deadline = Math.floor(Date.now() / 1000) + 600;
+        const data = route.dex === "SparkDEX" ? encSparkBuy(route.fee, outBN, maxIn, owner, deadline) : encBlazeBuy(outBN, maxIn, owner, deadline);
+        let sim = false;   // 署名を求める前に試運転。失敗するなら、ここで止める
+        for (let i = 0; i < 4 && !sim; i++) { try { await rpcRead("eth_call", [{ from: owner, to: spender, data: data, value: "0x0" }, "latest"]); sim = true; } catch (e) { await sleep(2000); } }
+        if (!sim) throw new UserMsg("This purchase would fail right now (the price moved or liquidity is low). Nothing was charged.");
+        showBusy(needApprove ? "STEP 2/2: BUY GANJA" : "BUY GANJA", "Confirm in your wallet.\nBuying " + fmt(n) + " GANJA via " + route.dex + ".");
+        const h2 = await prov.request({ method: "eth_sendTransaction", params: [{ from: owner, to: spender, data: data, value: "0x0" }] });
+        showBusy("CONFIRMING...", "Waiting for the blockchain.\nPlease do not close this page.");
+        const rc2 = await waitTx(h2, 180000);
+        if (!rc2) throw new UserMsg("Still waiting for confirmation. Check your wallet (" + h2.slice(0, 10) + "...) before trying again.");
+        if (rc2.status !== "0x1") throw new UserMsg("The purchase failed on the blockchain. No GANJA was bought.");
+        hideBusy(); closeSheet(); triggerDispense(n);   // 成功：コインがジャラジャラ出る
+      } catch (e) { hideBusy(); toast(e instanceof UserMsg ? e.message : errText(e), 5000); }
+      finally { buying = false; }
+    }
     document.getElementById("sheetCancel").addEventListener("click", closeSheet);
     sheet.addEventListener("click", function(e) { if (e.target === sheet) closeSheet(); });
-    okBtn.addEventListener("click", function() { if (!qty || !best) return; const n = qty; closeSheet(); triggerDispense(n); });
+    okBtn.addEventListener("click", buyNow);
     document.getElementById("btnBuy").addEventListener("click", function() {
       playBoing();
       this.classList.remove("pressed"); void this.offsetWidth; this.classList.add("pressed");   // 押した演出（GCR2と同じ）
