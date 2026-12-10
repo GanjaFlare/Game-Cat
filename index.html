@@ -22,10 +22,15 @@
       var seen = false;
       try { seen = sessionStorage.getItem("gcIntroDone") === "1" && !/[?&]intro/.test(location.search); } catch (e) {}
       if (!seen) document.documentElement.className += " intro-pending";
+      try { if (sessionStorage.getItem("gcFromVend")) { sessionStorage.removeItem("gcFromVend"); document.documentElement.className += " from-vend"; } } catch (e) {}
     })();
   </script>
   <style>
     .intro-pending #setupOverlay { visibility: hidden; }
+    .game-container { transition: transform .55s cubic-bezier(.6, 0, .4, 1); }
+    .game-container.slide-up { transform: translateY(-110%); }
+    .from-vend .game-container { animation: gcFromTop .55s cubic-bezier(.2, .7, .3, 1) both; }
+    @keyframes gcFromTop { from { transform: translateY(-110%); } to { transform: none; } }
     body { 
       margin: 0; 
       padding: 0; 
@@ -321,7 +326,7 @@
             <button id="selNext" class="sel-arrow next" type="button" aria-label="Next game"></button>
           </div>
           <div class="more-box">
-            <a class="neon-btn primary" href="https://app.blazeswap.xyz/swap/?outputCurrency=0x9aa42de5ec6f3b3bbf252bf8ac81acb338d888b7&amp;tokenList=https://raw.githubusercontent.com/GanjaFlare/ganjaflare-assets/main/ganjaflare-tokenlist.json" target="_blank" rel="noopener noreferrer"><span class="in">BUY GANJA</span></a>
+            <a id="buyGanja" class="neon-btn primary" href="GanjaVending/"><span class="in">BUY GANJA</span></a>
             <a class="neon-btn ghost" href="https://ganjaflare.github.io/" target="_blank" rel="noopener noreferrer"><span class="in">WEBSITE</span></a>
           </div>
         </div>
@@ -652,6 +657,21 @@
       }
       gBtn.addEventListener("click", gatePress);
       gBtn.addEventListener("touchend", gatePress, { passive: false });
+    })();
+  </script>
+  <script>
+    (function() {
+      const a = document.getElementById("buyGanja"); if (!a) return;
+      let go = false;
+      a.addEventListener("click", function(e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+        e.preventDefault(); if (go) return; go = true;
+        try { sessionStorage.setItem("gcVendIn", "1"); } catch (err) {}
+        try { if (typeof unlockAudio === "function") unlockAudio(); if (typeof playBoingSel === "function") playBoingSel(); if (typeof selFadeOut === "function") selFadeOut(0.4); } catch (err) {}
+        document.querySelector(".game-container").classList.add("slide-up");
+        setTimeout(function() { try { if (typeof selStopAndClose === "function") selStopAndClose(); } catch (err) {} window.location.href = a.getAttribute("href"); }, 560);
+      });
+      window.addEventListener("pageshow", function(e) { if (e.persisted) { go = false; document.querySelector(".game-container").classList.remove("slide-up"); } });
     })();
   </script>
 </body>
