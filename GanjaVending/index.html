@@ -921,13 +921,13 @@
 
     function handleAmbientAudio(t) {
       if (!isSoundOn) return;
-      const step = Math.floor(t * 3.0);
+      const step = Math.floor(t * 1.5);   // テンポ半分（以前は 3.0）
       if (step !== lastHumStep) {
         lastHumStep = step;
         const notes = [110.0, 130.81, 123.47, 98.0];   // もとの音程（スマホのスピーカーでは低すぎて聞こえない）
         const nf = notes[step % notes.length];
-        playTone(nf * 4, 0.16, "triangle", 0.3);   // 2オクターブ上げて、大きく
-        playTone(nf * 2, 0.16, "square", 0.05);    // 少し硬い音を重ねる
+        playTone(nf * 2, 0.32, "triangle", 0.3);   // 1オクターブ下げた（以前は ×4）。テンポが半分なので、音の長さも倍
+        playTone(nf * 1, 0.32, "square", 0.05);    // 少し硬い音を重ねる
       }
     }
 
