@@ -1,1 +1,1041 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GANJA Vending Machine</title>
+  <script>try{if(sessionStorage.getItem("gcVendIn")){sessionStorage.removeItem("gcVendIn");document.documentElement.className+=" enter-up";}}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --emerald: #34d399;
+      --gold: #ffd700;
+      --purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
 
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 35%, #1d1536 0%, #0f172a 68%, #060911 100%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .movie-shell {
+      width: min(92vw, 540px);
+      background: linear-gradient(180deg, #1a2238 0%, #0f172a 100%);
+      border: 2px solid #334155;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.8),
+        0 0 34px rgba(168, 85, 247, 0.14),
+        0 0 24px rgba(52, 211, 153, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .movie-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    .live-dot.paused {
+      background: #64748b;
+      box-shadow: none;
+      animation: none;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .title-glow {
+      margin: 0;
+      font-size: clamp(14px, 3.6vw, 18px);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: linear-gradient(135deg, #ffffff 0%, #34d399 65%, #c084fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .badge-1x1 {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+    }
+
+    .screen-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #060911;
+      border: 3px solid #475569;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow:
+        inset 0 0 26px rgba(0, 0, 0, 0.85),
+        0 0 22px rgba(168, 85, 247, 0.16);
+      cursor: pointer;
+    }
+
+    #movieCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 3px,
+        rgba(0, 0, 0, 0.12) 4px,
+        rgba(0, 0, 0, 0.12) 5px
+      );
+      opacity: 0.4;
+    }
+
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 2px 2px;
+    }
+
+    .scene-label {
+      color: #6ee7b7;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
+    }
+
+    .ctrl-btn:hover {
+      border-color: #64748b;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .ctrl-btn.active {
+      color: #6ee7b7;
+      border-color: var(--emerald);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.3), inset 0 0 10px rgba(52, 211, 153, 0.08);
+    }
+
+    .ctrl-btn.wflr-btn {
+      color: #fde68a;
+      border-color: #d97706;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, #0f172a 75%);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .ctrl-btn.sound-off {
+      color: #64748b;
+      border-color: #334155;
+      box-shadow: none;
+    }
+
+    html { background: #060911; }
+    html.enter-up { overflow: hidden; }
+    html.enter-up body { animation: gvUp .55s cubic-bezier(.2,.7,.3,1) both; }
+    @keyframes gvUp { from { transform: translateY(105vh); } to { transform: none; } }
+    body.leave { transition: transform .5s cubic-bezier(.6,0,.4,1); transform: translateY(105vh); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .back-btn { background: #0f172a; color: #a7f3d0; border: 2px solid #334155; border-radius: 10px; height: 40px; padding: 0 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 1px; cursor: pointer; touch-action: manipulation; }
+    .back-btn:active { transform: translateY(1px) scale(0.98); }
+    .wallet-top-btn { width: 156px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(135deg, #6ee7b7, #34d399); color: #052e16; border: 2px solid #052e16; border-radius: 10px; box-shadow: 0 3px 0 #065f46; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.5px; cursor: pointer; touch-action: manipulation; }
+    .wallet-top-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #065f46; }
+    .buy-btn { flex: 1; height: 48px; border: 2px solid #052e16; border-radius: 12px; background: linear-gradient(135deg, #a7f3d0 0%, #34d399 100%); color: #052e1f; box-shadow: 0 4px 0 #065f46; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 2px; cursor: pointer; touch-action: manipulation; }
+    .buy-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #065f46; }
+    .demo-note { font-family: 'Courier New', monospace; font-size: 11px; font-weight: 700; color: #fbbf24; text-align: center; }
+    .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(2, 6, 23, 0.72); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .sheet.open { opacity: 1; pointer-events: auto; }
+    .sheet-box { width: min(100%, 540px); box-sizing: border-box; background: #0f172a; border: 2px solid #34d399; border-bottom: none; border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.7,.3,1); box-shadow: 0 -8px 30px rgba(52, 211, 153, 0.25); }
+    .sheet.open .sheet-box { transform: none; }
+    .sheet-title { font-weight: 800; font-size: 15px; letter-spacing: 1.5px; color: #6ee7b7; text-align: center; margin-bottom: 12px; }
+    .qty-row { display: flex; gap: 8px; }
+    .qty-btn { flex: 1; height: 44px; background: #1e293b; color: #e2e8f0; border: 2px solid #475569; border-radius: 10px; font-family: 'Courier New', monospace; font-weight: 800; font-size: 15px; cursor: pointer; touch-action: manipulation; }
+    .qty-btn.on { color: #052e1f; background: #34d399; border-color: #a7f3d0; }
+    #qtyInput { width: 100%; height: 44px; margin-top: 8px; box-sizing: border-box; background: #060911; color: #fff; border: 2px solid #334155; border-radius: 10px; padding: 0 12px; font-family: 'Courier New', monospace; font-weight: 700; font-size: 16px; -webkit-user-select: text; user-select: text; }
+    #qtyInput:focus { outline: none; border-color: #34d399; }
+    .pay-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; font-weight: 800; font-size: 12px; letter-spacing: 1px; color: #94a3b8; }
+    .pay-row b { font-family: 'Courier New', monospace; font-size: 20px; color: #fde68a; letter-spacing: 0; }
+    .route-note { margin-top: 6px; font-size: 11px; line-height: 1.5; color: #94a3b8; }
+    .sheet-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .sheet-actions .ctrl-btn { justify-content: center; height: 46px; }
+    .sheet-actions #sheetOk { flex: 1; }
+    #sheetOk:disabled { opacity: 0.4; }
+    .toast { position: fixed; left: 50%; top: 64px; transform: translate(-50%, -12px); z-index: 60; max-width: 86vw; background: #0f172a; color: #e2e8f0; border: 1px solid #34d399; border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <div class="movie-shell">
+    <div class="topbar">
+      <button id="btnBack" class="back-btn" type="button">&#9664; BACK</button>
+      <button id="walletBtn" class="wallet-top-btn" type="button">CONNECT WALLET</button>
+    </div>
+    <div class="movie-header">
+      <div class="brand-title">
+        <span id="liveDot" class="live-dot"></span>
+        <h1 class="title-glow">GANJA VENDING MACHINE</h1>
+      </div>
+    </div>
+
+    <div id="screenFrame" class="screen-frame" title="BUY GANJA">
+      <!-- 480x480の高解像度キャンバス：ドット絵は3倍スケール(160x160相当)でくっきり描画、文字はネイティブ480x480で鮮明に描画 -->
+      <canvas id="movieCanvas" width="480" height="480"></canvas>
+      <div class="scanlines"></div>
+    </div>
+
+    <div class="status-strip">
+      <span id="sceneLabel" class="scene-label">PRESS BUY</span>
+      <span id="countLabel">BUY ONLY</span>
+    </div>
+
+    <div class="controls-row">
+      <button id="btnBuy" class="buy-btn" type="button">BUY GANJA</button>
+      <button id="btnSound" class="ctrl-btn sound-off" type="button">🔇 SOUND OFF</button>
+    </div>
+    <div class="demo-note">DEMO MODE &mdash; no real purchase yet</div>
+  </div>
+
+  <div id="sheet" class="sheet" aria-hidden="true">
+    <div class="sheet-box">
+      <div class="sheet-title">HOW MANY GANJA?</div>
+      <div class="qty-row">
+        <button class="qty-btn" type="button" data-q="500">500</button>
+        <button class="qty-btn" type="button" data-q="1000">1,000</button>
+        <button class="qty-btn" type="button" data-q="5000">5,000</button>
+      </div>
+      <input id="qtyInput" type="number" inputmode="numeric" min="1" step="1" placeholder="or type any amount">
+      <div class="pay-row"><span>YOU PAY</span><b id="payWflr">&mdash; WFLR</b></div>
+      <div class="route-note">The cheaper of BlazeSwap and SparkDEX is picked automatically. Buy only &mdash; no selling here.</div>
+      <div class="sheet-actions">
+        <button id="sheetCancel" class="ctrl-btn" type="button">CANCEL</button>
+        <button id="sheetOk" class="ctrl-btn wflr-btn" type="button" disabled>INSERT WFLR</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const canvas = document.getElementById("movieCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const btnSound = document.getElementById("btnSound");
+    const liveDot = document.getElementById("liveDot");
+    const sceneLabel = document.getElementById("sceneLabel");
+    const countLabel = document.getElementById("countLabel");
+    const screenFrame = document.getElementById("screenFrame");
+
+    // 3倍座標系 (160 x 160 のドット絵を 480 x 480 にくっきり拡大)
+    const S = 3;
+
+    let elapsedSec = 0;
+    let isPlaying = true;
+    let isSoundOn = false;
+    let lastTs = null;
+    let audioCtx = null;
+
+    // 購入アニメーション状態 ("idle" | "dispense")
+    let vendState = "idle";
+    let vendTimer = 0;
+    const VEND_DURATION = 2.6;
+    let ganjaBoughtCount = 0;
+    let lastAmount = 0;
+    function fmt(n) { return Number(n).toLocaleString("en-US"); }
+
+    let lastHumStep = -1;
+    let smokePuffs = [];
+    let alleyMist = [];
+    let sparkles = [];
+    let droppedTokens = [];
+    let lastSmokeSpawn = 0;
+
+    for (let i = 0; i < 12; i++) {
+      alleyMist.push({
+        x: Math.random() * 160,
+        y: 120 + Math.random() * 20,
+        w: 14 + Math.random() * 18,
+        speed: 4 + Math.random() * 5
+      });
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(function() {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type, volume, slideTo) {
+      if (!isSoundOn) return;
+      const ac = ensureAudio();
+      if (!ac) return;
+      try {
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type || "square";
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(volume || 0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
+
+    function playCoinInsert() {
+      playTone(987.77, 0.06, "square", 0.09);
+      setTimeout(function() { playTone(1318.51, 0.14, "triangle", 0.1); }, 65);
+    }
+
+    function playVendingClunk() {
+      playTone(110, 0.12, "sawtooth", 0.12, 45);
+      setTimeout(function() { playTone(160, 0.1, "square", 0.08, 60); }, 140);
+    }
+
+    function playGetGanja() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach(function(f, idx) {
+        setTimeout(function() { playTone(f, 0.12, "triangle", 0.1); }, idx * 65);
+      });
+    }
+
+    // ---------------------------------------------------------
+    // ピクセルアート用パーツ（ctx.scale(S, S) 内で描画）
+    // ---------------------------------------------------------
+    function drawGanjaCoin(x, y, scale) {
+      const sc = scale || 1;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(sc, sc);
+      ctx.fillStyle = "#ffd700";
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#b8860b";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "#10b981";
+      ctx.fillRect(-1, -4, 2, 8);
+      ctx.fillRect(-4, -1, 8, 2);
+      ctx.fillRect(-3, -3, 2, 2);
+      ctx.fillRect(1, -3, 2, 2);
+      ctx.restore();
+    }
+
+    function drawWflrCoin(x, y, scale) {
+      const sc = scale || 1;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(sc, sc);
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fdba74";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-2, -3, 4, 1);
+      ctx.fillRect(-2, -3, 1, 6);
+      ctx.fillRect(-2, 0, 3, 1);
+      ctx.restore();
+    }
+
+    function drawLeaf(x, y, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y - 4, 1, 8);
+      ctx.fillRect(x - 3, y, 7, 1);
+      ctx.fillRect(x - 2, y - 2, 2, 2);
+      ctx.fillRect(x + 1, y - 2, 2, 2);
+      ctx.fillRect(x - 2, y + 1, 1, 1);
+      ctx.fillRect(x + 2, y + 1, 1, 1);
+    }
+
+    // 高解像度テキスト描画（480x480ネイティブ座標系でくっきり描く）
+    function drawCrispText(text, x160, y160, fontSpec, color, align) {
+      ctx.save();
+      ctx.font = fontSpec;
+      ctx.fillStyle = color;
+      ctx.textAlign = align || "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x160 * S, y160 * S);
+      ctx.restore();
+    }
+
+    function drawAlleyBackground(t, dt, isDispensing) {
+      ctx.save();
+      ctx.scale(S, S);
+
+      // 夜空
+      ctx.fillStyle = "#060911";
+      ctx.fillRect(0, 0, 160, 160);
+
+      // レンガ壁
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(0, 14, 160, 114);
+      ctx.fillStyle = "#1e293b";
+      for (let row = 0; row < 12; row++) {
+        const y = 16 + row * 9;
+        const offset = (row % 2) * 8;
+        for (let col = 0; col < 11; col++) {
+          ctx.fillRect(col * 16 + offset - 6, y, 14, 7);
+        }
+      }
+
+      // 配管パイプ
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(10, 0, 4, 128);
+      ctx.fillRect(14, 24, 26, 3);
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(9, 22, 6, 4);
+
+      // 怪しげな貼り紙
+      ctx.fillStyle = "#312e81";
+      ctx.fillRect(18, 52, 22, 20);
+      ctx.fillStyle = "#a855f7";
+      ctx.fillRect(20, 55, 18, 2);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(20, 60, 15, 1);
+      ctx.fillRect(20, 64, 12, 1);
+      ctx.fillRect(20, 68, 16, 1);
+
+      // 壁の点滅ネオン看板枠
+      const flicker = (Math.sin(t * 17) > -0.78) ? 1 : 0.35;
+      ctx.globalAlpha = flicker;
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(16, 24, 52, 22);
+      ctx.strokeStyle = "#a855f7";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(16.5, 24.5, 51, 21);
+      ctx.globalAlpha = 1;
+
+      // 地面（濡れたアスファルト）
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, 128, 160, 32);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 130, 160, 14);
+
+      // 濡れた地面へのネオン反射
+      const refAlpha = isDispensing ? 0.34 : 0.16;
+      ctx.fillStyle = "rgba(52, 211, 153, " + refAlpha + ")";
+      ctx.fillRect(80, 131, 60, 6);
+      ctx.fillStyle = "rgba(168, 85, 247, " + (refAlpha * 0.9) + ")";
+      ctx.fillRect(16, 133, 44, 4);
+
+      // 漂う霧
+      ctx.fillStyle = "rgba(148, 163, 184, 0.08)";
+      alleyMist.forEach(function(m) {
+        m.x += m.speed * dt;
+        if (m.x > 165) m.x = -m.w;
+        ctx.fillRect(Math.round(m.x), Math.round(m.y), m.w, 4);
+      });
+
+      ctx.restore();
+
+      // 高解像度テキスト（ネオン看板）
+      ctx.save();
+      ctx.globalAlpha = flicker;
+      drawCrispText("24H OPEN", 42, 31, "bold 15px 'Courier New', monospace", "#e879f9", "center");
+      drawCrispText("WFLR → GANJA", 42, 40, "bold 12px 'Courier New', monospace", "#34d399", "center");
+      ctx.restore();
+    }
+
+    function drawVendingMachine(t) {
+      const isDispensing = (vendState === "dispense");
+      let shakeX = 0;
+      let shakeY = 0;
+      if (isDispensing && vendTimer < 1.0) {
+        shakeX = Math.round(Math.sin(t * 60) * 1.5);
+        shakeY = Math.round(Math.cos(t * 50) * 1);
+      }
+
+      const vx = 74 + shakeX;
+      const vy = 16 + shakeY;
+
+      ctx.save();
+      ctx.scale(S, S);
+
+      // 自販機の影
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(72, 126, 70, 4);
+
+      // 本体外装
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(vx, vy, 68, 112);
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(vx + 2, vy + 2, 64, 108);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(vx + 62, vy + 2, 4, 108);
+
+      // 上部ヘッダー電飾看板
+      const signFlicker = isDispensing
+        ? (Math.floor(t * 14) % 2 === 0)
+        : (Math.sin(t * 11) > -0.84);
+
+      ctx.fillStyle = "#060b16";
+      ctx.fillRect(vx + 5, vy + 5, 56, 17);
+      ctx.strokeStyle = signFlicker ? "#34d399" : "#065f46";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(vx + 5.5, vy + 5.5, 55, 16);
+
+      if (signFlicker) {
+        drawLeaf(vx + 14, vy + 13.5, "#34d399");
+      }
+
+      // ガラスショーケース
+      ctx.fillStyle = "#09101f";
+      ctx.fillRect(vx + 6, vy + 26, 35, 50);
+      ctx.strokeStyle = "#64748b";
+      ctx.strokeRect(vx + 6.5, vy + 26.5, 34, 49);
+
+      const lightGlow = isDispensing ? 0.35 : 0.14;
+      ctx.fillStyle = "rgba(52, 211, 153, " + lightGlow + ")";
+      ctx.fillRect(vx + 7, vy + 27, 33, 48);
+
+      // 商品棚の仕切り線
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(vx + 7, vy + 42, 33, 2);
+      ctx.fillRect(vx + 7, vy + 58, 33, 2);
+
+      // 上段：GANJAコイン
+      drawGanjaCoin(vx + 16, vy + 35, 0.65);
+      drawGanjaCoin(vx + 31, vy + 35, 0.65);
+
+      // 中段：怪しい光る小袋
+      for (let i = 0; i < 3; i++) {
+        const px = vx + 10 + i * 10;
+        ctx.fillStyle = i === 1 ? "#a855f7" : "#10b981";
+        ctx.fillRect(px, vy + 47, 6, 8);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(px + 1, vy + 48, 2, 2);
+      }
+
+      // 下段：プレミアムGANJA
+      drawGanjaCoin(vx + 16, vy + 66, 0.7);
+      ctx.fillStyle = "#00ffff";
+      ctx.fillRect(vx + 28, vy + 63, 6, 6);
+
+      // ガラスのハイライト
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect(vx + 9, vy + 29, 2, 38);
+      ctx.fillRect(vx + 13, vy + 29, 1, 22);
+
+      // 右側操作パネル（広めにして文字を読みやすく）
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(vx + 44, vy + 26, 17, 50);
+
+      // 小型CRTディスプレイ
+      ctx.fillStyle = "#052e16";
+      ctx.fillRect(vx + 45, vy + 28, 15, 14);
+
+      // コイン投入口
+      const slotGlow = (isDispensing && vendTimer < 0.6 && Math.floor(t * 14) % 2 === 0);
+      ctx.fillStyle = slotGlow ? "#f97316" : "#475569";
+      ctx.fillRect(vx + 49, vy + 46, 7, 10);
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(vx + 52, vy + 48, 1, 6);
+
+      // コイン投入アニメーション（タップ直後にWFLRコインが投入口へ吸い込まれる）
+      if (isDispensing && vendTimer < 0.45) {
+        const p = vendTimer / 0.45;
+        drawWflrCoin(vx + 52, vy + 40 + p * 10, 0.65 * (1 - p * 0.4));
+      }
+
+      // ボタン群
+      ctx.fillStyle = isDispensing ? "#34d399" : "#10b981";
+      ctx.fillRect(vx + 47, vy + 61, 11, 5);
+      ctx.fillStyle = "#a855f7";
+      ctx.fillRect(vx + 47, vy + 68, 11, 5);
+
+      // 下部取り出し口
+      ctx.fillStyle = "#09101f";
+      ctx.fillRect(vx + 8, vy + 82, 46, 20);
+      ctx.strokeStyle = "#475569";
+      ctx.strokeRect(vx + 8.5, vy + 82.5, 45, 19);
+
+      // フラップ板
+      ctx.fillStyle = "#1e293b";
+      if (isDispensing && vendTimer >= 1.25) {
+        ctx.fillRect(vx + 10, vy + 84, 42, 4); // 開く
+      } else {
+        ctx.fillRect(vx + 10, vy + 84, 42, 16);
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(vx + 14, vy + 86, 34, 2);
+      }
+
+      // 自販機の足
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(vx + 4, vy + 112, 8, 2);
+      ctx.fillRect(vx + 54, vy + 112, 8, 2);
+
+      ctx.restore();
+
+      // 高解像度テキスト（自販機ヘッダー＆CRT）
+      if (signFlicker) {
+        drawCrispText("GANJA", vx + 39, vy + 14, "bold 24px 'Courier New', monospace", "#6ee7b7", "center");
+      }
+
+      if (!isDispensing) {
+        drawCrispText("WFLR", vx + 52.5, vy + 32.5, "bold 12px 'Courier New', monospace", "#34d399", "center");
+        drawCrispText("ONLY", vx + 52.5, vy + 38.5, "bold 11px 'Courier New', monospace", "#6ee7b7", "center");
+      } else if (vendTimer < 0.6) {
+        drawCrispText("IN!", vx + 52.5, vy + 35, "bold 14px 'Courier New', monospace", "#fbbf24", "center");
+      } else if (vendTimer < 1.25) {
+        drawCrispText("WAIT", vx + 52.5, vy + 35, "bold 12px 'Courier New', monospace", "#c084fc", "center");
+      } else {
+        drawCrispText("OK!", vx + 52.5, vy + 35, "bold 14px 'Courier New', monospace", "#ffd700", "center");
+      }
+    }
+
+    // ---------------------------------------------------------
+    // ガンジャキャット：横でまったりタバコを吸っているだけ
+    // ---------------------------------------------------------
+    function drawChillingGanjaCat(t) {
+      ctx.save();
+      ctx.scale(S, S);
+
+      const x = 22;
+      const breathe = Math.round(Math.sin(t * 2.2) * 0.6);
+      const y = 100 + breathe;
+
+      const bodyColor = "#87CEEB";
+      const stripeColor = "#4169E1";
+
+      // しっぽ（ゆっくり揺れる）
+      const tailY = y + 4 + Math.round(Math.sin(t * 2.5) * 1.5);
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(x - 7, tailY, 8, 4);
+      ctx.fillStyle = stripeColor;
+      ctx.fillRect(x - 5, tailY, 3, 4);
+
+      // 胴体
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(x, y, 28, 19);
+      ctx.fillStyle = stripeColor;
+      ctx.fillRect(x + 5, y, 4, 19);
+      ctx.fillRect(x + 14, y, 4, 19);
+
+      // 頭
+      const hx = x + 18;
+      const hy = y - 14;
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(hx, hy, 18, 18);
+      ctx.fillStyle = stripeColor;
+      ctx.fillRect(hx + 6, hy, 3, 6);
+      // 耳
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(hx + 2, hy - 5, 5, 5);
+      ctx.fillRect(hx + 12, hy - 5, 5, 5);
+
+      // まったりしたサイケデリックな瞳（ときどきまばたき）
+      const isBlink = (t % 4.5) > 4.35;
+      function drawEye(ex, ey) {
+        if (isBlink) {
+          ctx.fillStyle = "#4169E1";
+          ctx.fillRect(ex, ey + 3, 6, 1);
+          return;
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(ex, ey, 6, 6);
+        ctx.fillStyle = "#FF69B4";
+        ctx.fillRect(ex, ey, 3, 2);
+        ctx.fillStyle = "#FFD700";
+        ctx.fillRect(ex + 3, ey, 3, 2);
+        ctx.fillStyle = "#00FFFF";
+        ctx.fillRect(ex + 1, ey + 3, 4, 2);
+        ctx.fillStyle = "#9370DB";
+        ctx.fillRect(ex + 2, ey + 2, 2, 2);
+      }
+      drawEye(hx + 3, hy + 4);
+      drawEye(hx + 11, hy + 4);
+
+      // 口元のジョイント（タバコ）＋ 静かに光る火
+      const jx = hx + 16;
+      const jy = hy + 12;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(jx, jy, 9, 3);
+      ctx.fillStyle = Math.floor(t * 5) % 2 === 0 ? "#ff3b30" : "#ff8c00";
+      ctx.fillRect(jx + 8, jy, 2, 3);
+
+      // 脚（その場でじっと立っている）
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(x + 2, 119, 5, 7);
+      ctx.fillRect(x + 9, 119, 5, 7);
+      ctx.fillRect(x + 17, 119, 5, 7);
+      ctx.fillRect(x + 23, 119, 5, 7);
+
+      ctx.restore();
+
+      return { smokeX: jx + 9, smokeY: jy };
+    }
+
+    function updateAndDrawParticles(dt, catPos) {
+      // タバコの煙
+      if (elapsedSec - lastSmokeSpawn > 0.34) {
+        lastSmokeSpawn = elapsedSec;
+        smokePuffs.push({
+          x: catPos.smokeX,
+          y: catPos.smokeY - 1,
+          vx: 2 + Math.random() * 2.5,
+          vy: -10 - Math.random() * 5,
+          life: 1.0,
+          size: 2
+        });
+      }
+
+      ctx.save();
+      ctx.scale(S, S);
+
+      for (let i = smokePuffs.length - 1; i >= 0; i--) {
+        const p = smokePuffs[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 0.7;
+        if (p.life <= 0) {
+          smokePuffs.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = "rgba(226, 232, 240, " + (p.life * 0.5).toFixed(2) + ")";
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      }
+
+      // 排出されたGANJAトークン（約100枚）が飛び出してくる演出
+      for (let i = droppedTokens.length - 1; i >= 0; i--) {
+        const tk = droppedTokens[i];
+        if (tk.delay > 0) {
+          tk.delay -= dt;
+          continue;
+        }
+        tk.vy += 160 * dt;
+        tk.x += tk.vx * dt;
+        tk.y += tk.vy * dt;
+        tk.life -= dt;
+        if (tk.y > 126) {
+          tk.y = 126;
+          tk.vy = -tk.vy * 0.48;
+          tk.vx *= 0.88;
+        }
+        if (tk.life <= 0 || tk.x < -10 || tk.x > 170) {
+          droppedTokens.splice(i, 1);
+          continue;
+        }
+        drawGanjaCoin(Math.round(tk.x), Math.round(tk.y), tk.scale || 0.7);
+      }
+
+      // キラキラパーティクル
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const sp = sparkles[i];
+        sp.y += sp.vy * dt;
+        sp.life -= dt;
+        if (sp.life <= 0) {
+          sparkles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = sp.color;
+        ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 2, 2);
+      }
+
+      ctx.restore();
+    }
+
+    function drawOverlayHUD(t) {
+      ctx.save();
+      ctx.scale(S, S);
+
+      // 排出完了時のポップアップ枠
+      if (vendState === "dispense" && vendTimer >= 1.25) {
+        const bounce = Math.round(Math.sin(t * 14) * 1.5);
+        ctx.fillStyle = "#065f46";
+        ctx.fillRect(76, 4 + bounce, 64, 13);
+        ctx.strokeStyle = "#ffd700";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(76.5, 4.5 + bounce, 63, 12);
+      }
+
+      // 下部ステータスバー背景
+      ctx.fillStyle = "rgba(6, 9, 17, 0.88)";
+      ctx.fillRect(0, 142, 160, 18);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(0, 142, 160, 1);
+
+      ctx.restore();
+
+      // 高解像度テキスト（ポップアップ＆下部ステータスバー）
+      if (vendState === "dispense" && vendTimer >= 1.25) {
+        const bounce = Math.round(Math.sin(t * 14) * 1.5);
+        drawCrispText("+" + fmt(lastAmount) + " GANJA!", 108, 10.5 + bounce, "bold 16px 'Courier New', monospace", "#ffd700", "center");
+      }
+
+      let statusTxt = "PRESS BUY GANJA";
+      let statusCol = "#6ee7b7";
+      if (vendState === "dispense") {
+        if (vendTimer < 0.6) {
+          statusTxt = "INSERTING WFLR...";
+          statusCol = "#fbbf24";
+        } else if (vendTimer < 1.25) {
+          statusTxt = "DISPENSING GANJA TOKEN...";
+          statusCol = "#c084fc";
+        } else {
+          statusTxt = "GOT +" + fmt(lastAmount) + " $GANJA!";
+          statusCol = "#ffd700";
+        }
+      }
+      drawCrispText(statusTxt, 80, 151, "bold 18px 'Courier New', monospace", statusCol, "center");
+    }
+
+    function handleAmbientAudio(t) {
+      if (!isSoundOn) return;
+      const step = Math.floor(t * 3.0);
+      if (step !== lastHumStep) {
+        lastHumStep = step;
+        const notes = [110.0, 130.81, 123.47, 98.0];
+        playTone(notes[step % notes.length], 0.16, "triangle", 0.025);
+      }
+    }
+
+    function triggerDispense(n) {
+      lastAmount = n || 0;
+      vendState = "dispense";
+      vendTimer = 0;
+      ganjaBoughtCount++;
+      countLabel.textContent = "DEMO: +" + fmt(lastAmount);
+      sceneLabel.textContent = "DISPENSING GANJA...";
+      playCoinInsert();
+
+      setTimeout(function() {
+        if (vendState === "dispense") playVendingClunk();
+      }, 600);
+
+      setTimeout(function() {
+        if (vendState === "dispense") {
+          playGetGanja();
+          // 約100枚のGANJAコインが取り出し口から勢いよく飛び出す！
+          for (let c = 0; c < 100; c++) {
+            droppedTokens.push({
+              x: 92 + Math.random() * 26,
+              y: 104 + Math.random() * 8,
+              vx: -78 + Math.random() * 120,
+              vy: -32 - Math.random() * 68,
+              delay: (c / 100) * 0.42,
+              scale: 0.55 + Math.random() * 0.3,
+              life: 2.2 + Math.random() * 0.8
+            });
+          }
+          for (let i = 0; i < 14; i++) {
+            sparkles.push({
+              x: 105 + (Math.random() - 0.5) * 28,
+              y: 106 + (Math.random() - 0.5) * 16,
+              vy: -14 - Math.random() * 18,
+              life: 0.9,
+              color: Math.random() < 0.5 ? "#34d399" : "#ffd700"
+            });
+          }
+        }
+      }, 1250);
+    }
+
+    function renderFrame(dt) {
+      handleAmbientAudio(elapsedSec);
+
+      if (vendState === "dispense") {
+        vendTimer += dt;
+        if (vendTimer >= VEND_DURATION) {
+          vendState = "idle";
+          vendTimer = 0;
+          sceneLabel.textContent = "PRESS BUY";
+        }
+      }
+
+      drawAlleyBackground(elapsedSec, dt, vendState === "dispense");
+      drawVendingMachine(elapsedSec);
+      const catPos = drawChillingGanjaCat(elapsedSec);
+      updateAndDrawParticles(dt, catPos);
+      drawOverlayHUD(elapsedSec);
+    }
+
+    function tick(ts) {
+      if (lastTs === null) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (isPlaying) {
+        elapsedSec += dt;
+        renderFrame(dt);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      liveDot.classList.toggle("paused", !isPlaying);
+    }
+
+    function toggleSound() {
+      isSoundOn = !isSoundOn;
+      if (isSoundOn) {
+        ensureAudio();
+        btnSound.textContent = "🔊 SOUND ON";
+        btnSound.classList.add("active");
+        btnSound.classList.remove("sound-off");
+        playTone(587.33, 0.08, "triangle", 0.08, 880);
+      } else {
+        btnSound.textContent = "🔇 SOUND OFF";
+        btnSound.classList.remove("active");
+        btnSound.classList.add("sound-off");
+      }
+    }
+
+    btnSound.addEventListener("click", toggleSound);
+
+    // ---- 画面遷移（TOPからは下から出てくる／BACKで下へ戻る）----
+    document.getElementById("btnBack").addEventListener("click", function() {
+      document.documentElement.classList.remove("enter-up");
+      document.body.classList.add("leave");
+      try { sessionStorage.setItem("gcFromVend", "1"); } catch (e) {}
+      setTimeout(function() { location.href = "../"; }, 500);
+    });
+    window.addEventListener("pageshow", function(e) { if (e.persisted) document.body.classList.remove("leave"); });
+
+    // ---- ウォレット（手順2で本物をつなぐ。今はダミー）----
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function toast(msg) {
+      toastEl.textContent = msg; toastEl.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(function() { toastEl.classList.remove("show"); }, 2200);
+    }
+    document.getElementById("walletBtn").addEventListener("click", function() { toast("Wallet connect: coming in the next step"); });
+
+    // ---- 枚数を選ぶシート（必要WFLRは仮のレート。手順3で実際の見積もりに差し替え）----
+    const DEMO_RATE = 420;       // 仮：1 WFLR = 420 GANJA
+    const MAX_QTY = 1000000;
+    const sheet = document.getElementById("sheet");
+    const qtyBtns = Array.prototype.slice.call(document.querySelectorAll(".qty-btn"));
+    const qtyInput = document.getElementById("qtyInput");
+    const payEl = document.getElementById("payWflr");
+    const okBtn = document.getElementById("sheetOk");
+    let qty = 0;
+    function setQty(n) {
+      qty = (n >= 1 && n <= MAX_QTY) ? Math.floor(n) : 0;
+      payEl.textContent = qty ? (qty / DEMO_RATE).toFixed(4) + " WFLR" : "\u2014 WFLR";
+      okBtn.disabled = !qty;
+      qtyBtns.forEach(function(b) { b.classList.toggle("on", Number(b.getAttribute("data-q")) === qty); });
+    }
+    function openSheet() {
+      if (vendState === "dispense") return;
+      qtyInput.value = ""; setQty(0);
+      sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false");
+    }
+    function closeSheet() { sheet.classList.remove("open"); sheet.setAttribute("aria-hidden", "true"); qtyInput.blur(); }
+    qtyBtns.forEach(function(b) { b.addEventListener("click", function() { qtyInput.value = ""; setQty(Number(b.getAttribute("data-q"))); }); });
+    qtyInput.addEventListener("input", function() { setQty(Number(qtyInput.value)); });
+    document.getElementById("sheetCancel").addEventListener("click", closeSheet);
+    sheet.addEventListener("click", function(e) { if (e.target === sheet) closeSheet(); });
+    okBtn.addEventListener("click", function() { if (!qty) return; var n = qty; closeSheet(); triggerDispense(n); });
+    document.getElementById("btnBuy").addEventListener("click", openSheet);
+    screenFrame.addEventListener("click", openSheet);
+
+    window.addEventListener("load", function() {
+      renderFrame(0);
+      requestAnimationFrame(tick);
+    });
+  </script>
+</body>
+</html>
