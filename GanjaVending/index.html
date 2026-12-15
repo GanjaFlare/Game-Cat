@@ -258,6 +258,7 @@
         <div class="busy-spin"></div>
         <div id="busyTitle" class="busy-title">LOADING...</div>
         <div id="busySub" class="busy-sub">Please wait.</div>
+        <button id="busyOpen" class="start-btn normal-btn" type="button" style="display:none;width:210px;margin-top:8px;">OPEN WALLET APP</button>
       </div>
 
       <div id="vendOverlay" class="overlay">
@@ -279,7 +280,7 @@
               <li>The first time, your wallet may ask twice: once to allow WFLR, then once to buy.</li>
               <li>The cheaper of BlazeSwap and SparkDEX is chosen for you. The swap runs on their smart contracts. This page never holds your funds.</li>
               <li>Blockchain transactions cannot be undone. Check the amount before you confirm.</li>
-              <li>Best used inside your wallet app's browser. Connecting from Safari or Chrome with WalletConnect also works, but minor glitches may occur.</li>
+              <li>Best used inside your wallet app's browser, where confirmations pop up right here. Connecting from Safari or Chrome with WalletConnect also works, but you must switch to your wallet app to confirm, then come back to this page by hand. Minor glitches may occur.</li>
               <li>This is not financial advice. Crypto is risky, so only spend what you can afford to lose.</li>
             </ul>
             <button id="noticeClose" class="wallet-close" type="button">CLOSE</button>
@@ -1083,12 +1084,16 @@
     function discoverWallets() { try { window.dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {} }
     discoverWallets();
     let busyTimer = null;
-    function showBusy(title, sub) {
+    function walletLink() {   // WalletConnectでつないだウォレットアプリを開くためのリンク
+      try { const r = ethProv && ethProv.session && ethProv.session.peer && ethProv.session.peer.metadata && ethProv.session.peer.metadata.redirect; return r ? (r.native || r.universal || "") : ""; } catch (e) { return ""; }
+    }
+    function showBusy(title, sub, wallet) {
       const o = document.getElementById("busyOverlay"); if (!o) return;
+      const bo = document.getElementById("busyOpen"); if (bo) bo.style.display = (wallet && ethProv && ethProv.isWalletConnect && walletLink()) ? "block" : "none";
       document.getElementById("busyTitle").textContent = title || "LOADING..."; document.getElementById("busySub").textContent = sub || "Please wait.";
       o.style.display = "flex"; clearTimeout(busyTimer); busyTimer = setTimeout(hideBusy, 200000);
     }
-    function hideBusy() { const o = document.getElementById("busyOverlay"); if (o) o.style.display = "none"; clearTimeout(busyTimer); busyTimer = null; }
+    function hideBusy() { const o = document.getElementById("busyOverlay"); if (o) o.style.display = "none"; const bo = document.getElementById("busyOpen"); if (bo) bo.style.display = "none"; clearTimeout(busyTimer); busyTimer = null; }
     function shortAddr(a) { return a ? a.slice(0, 6) + "…" + a.slice(-4) : ""; }
     function updateWalletUI() { const b = document.getElementById("btnWallet"); b.textContent = walletAddress ? shortAddr(walletAddress) : "CONNECT"; b.classList.toggle("on", !!walletAddress); }
     function doDisconnect() {
@@ -1187,6 +1192,7 @@
       try { const a = await p.request({ method: "eth_accounts" }); if (a && a[0] && !walletAddress) { ethProv = p; walletAddress = a[0]; hookProvider(p); updateWalletUI(); return true; } } catch (e) {}
       return false;
     }
+    document.getElementById("busyOpen").addEventListener("click", function() { const l = walletLink(); if (l) window.location.href = l; });   // タップで、ウォレットアプリを開く
     document.getElementById("btnWallet").addEventListener("click", function() { openWalletModal(); });
     document.getElementById("walletClose").addEventListener("click", function() { closeWalletModal(false); });
     [0, 400, 1200, 2500, 4500].forEach(function(ms) { setTimeout(function() { tryRestoreWallet(); }, ms); });
@@ -1329,6 +1335,7 @@
       return null;
     }
     const EXPLORER_TX = "https://flare-explorer.flare.network/tx/";
+    function prov0() { return ethProv || {}; }
     let buying = false, lastTx = "";
     const txEl = document.getElementById("txLink");
     setInterval(function() { txEl.style.display = (lastTx && vendState !== "dispense") ? "flex" : "none"; }, 250);   // コインの演出が終わったら、リンクを出す
@@ -1337,6 +1344,8 @@
       if (buying || !qty || !best) return;
       if (!walletAddress || !ethProv) { toast("Connect your wallet first"); return; }
       buying = true; lastTx = "";
+      const wcNote = prov0().isWalletConnect ? "\n\nOpen your wallet app, confirm,\nthen come back to this page." : "";
+      const wcNote2 = prov0().isWalletConnect ? "\n\nOpen your wallet app AGAIN for this\nsecond confirmation, then come back." : "";
       const n = qty, maxIn = maxInOf(best.amountIn), outBN = BigInt(n) * 10n ** 18n, owner = walletAddress, prov = ethProv;
       try {
         showBusy("CHECKING PRICE...", "One moment.");
@@ -1348,7 +1357,7 @@
         const al = BigInt((await rpcRead("eth_call", [{ to: WFLR_TOKEN, data: "0xdd62ed3e" + wordAddr(owner) + wordAddr(spender) }, "latest"])) || "0x0");
         const needApprove = al < maxIn;
         if (needApprove) {   // 許可は、必要な金額ぶんだけ（無制限にはしない）
-          showBusy("STEP 1/2: ALLOW WFLR", "Confirm in your wallet.\nThis lets " + route.dex + " use up to " + ceil4(maxIn) + " WFLR.");
+          showBusy("STEP 1/2: ALLOW WFLR", "Confirm in your wallet.\nThis lets " + route.dex + " use up to " + ceil4(maxIn) + " WFLR." + wcNote, true);
           const h1 = await prov.request({ method: "eth_sendTransaction", params: [{ from: owner, to: WFLR_TOKEN, data: encApprove(spender, maxIn), value: "0x0" }] });
           showBusy("CONFIRMING...", "Waiting for the blockchain.\nPlease do not close this page.");
           const rc1 = await waitTx(h1, 120000);
@@ -1360,7 +1369,7 @@
         let sim = false;   // 署名を求める前に試運転。失敗するなら、ここで止める
         for (let i = 0; i < 4 && !sim; i++) { try { await rpcRead("eth_call", [{ from: owner, to: spender, data: data, value: "0x0" }, "latest"]); sim = true; } catch (e) { await sleep(2000); } }
         if (!sim) throw new UserMsg("This purchase would fail right now (the price moved or liquidity is low). Nothing was charged.");
-        showBusy(needApprove ? "STEP 2/2: BUY GANJA" : "BUY GANJA", "Confirm in your wallet.\nBuying " + fmt(n) + " GANJA via " + route.dex + ".");
+        showBusy(needApprove ? "STEP 2/2: BUY GANJA" : "BUY GANJA", "Confirm in your wallet.\nBuying " + fmt(n) + " GANJA via " + route.dex + "." + (needApprove ? wcNote2 : wcNote), true);
         const h2 = await prov.request({ method: "eth_sendTransaction", params: [{ from: owner, to: spender, data: data, value: "0x0" }] });
         showBusy("CONFIRMING...", "Waiting for the blockchain.\nPlease do not close this page.");
         const rc2 = await waitTx(h2, 180000);
