@@ -521,6 +521,11 @@
         selFadeOut(0.3);
         setTimeout(function() { selStopAndClose(); window.location.href = el.getAttribute("data-href"); }, 480);
       }
+      window.addEventListener("pageshow", function(e) {   // ブラウザの「戻る」で復元されたとき：選択済みの状態をリセット
+        if (!e.persisted) return;
+        chosen = false; swiped = false; queue = [];
+        slides.forEach(function(el) { const f = el.querySelector(".cart-face"); if (f) f.classList.remove("picked"); });
+      });
       slides.forEach(function(el, i) {
         el.addEventListener("click", function() {
           if (swiped || chosen || busy) return;
