@@ -224,6 +224,18 @@
     }
     * { touch-action: manipulation; -webkit-touch-callout: none; }
     #gameCanvas, #btnArea { touch-action: none; }
+      #charSelect { display: none; z-index: 200; justify-content: flex-start; box-sizing: border-box; padding: 14px 12px; overflow-y: auto; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .cs-title { font-weight: 800; font-size: 17px; color: #ffd700; }
+    .cs-sub { font-weight: 800; font-size: 11px; color: #6bff7a; margin: 2px 0 8px; }
+    .cs-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+    .cs-card { position: relative; padding: 0; border: 3px solid #555; border-radius: 8px; background: #8b956d; overflow: hidden; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+    .cs-card canvas { display: block; margin: 0 auto; image-rendering: pixelated; }
+    .cs-card .cs-flag { position: absolute; top: 3px; right: 3px; }
+    .cs-name { display: block; background: #1e1208; color: #fff; font-weight: 800; font-size: 10px; line-height: 18px; white-space: nowrap; }
+    .cs-card.sel { border-color: #ffd700; box-shadow: 0 0 12px rgba(255, 215, 0, 0.8); background: #c8d49a; }
+    .cs-card.sel .cs-name { background: #ffd700; color: #1e1208; }
+    #csOk { flex: none; margin-top: 10px; }
+    #csOk:disabled { opacity: 0.4; cursor: default; }
   </style>
 </head>
 <body>
@@ -267,6 +279,13 @@
         </div>
 
 
+        <div id="charSelect" class="overlay char-select">
+          <div class="cs-title">CHOOSE YOUR CHARACTER</div>
+          <div class="cs-sub">PAYMENT COMPLETE!</div>
+          <div id="csList" class="cs-list"></div>
+          <button id="csOk" class="start-btn normal-btn" type="button" disabled>SELECT A CHARACTER</button>
+        </div>
+
         <div id="setupOverlay" class="overlay">
           <div class="wallet-top retry-hide"><button id="btnWallet" class="wallet-top-btn" type="button">CONNECT</button></div>
           <div class="x-box retry-hide">
@@ -305,7 +324,7 @@
                 <div id="itemPotionCard" class="item-card" role="button" aria-pressed="false">
                   <div class="item-name">Morph Potion</div>
                   <canvas id="imgPotion" class="item-img" width="32" height="32"></canvas>
-                  <div class="item-desc">Change character</div>
+                  <div class="item-desc">Choose character</div>
                   <div class="item-price">500 GANJA</div>
                 </div>
                 <div id="itemPickaxeCard" class="item-card" role="button" aria-pressed="false">
@@ -1060,7 +1079,7 @@ function submitOnQuit() {   // ポーズ→SELECT→YES、または次のラウ�
 }
 const CAM_MAX=330;   // 画面を一番下（ゴール側）へ動かしたときの限界
 const ITEM_PER_ROUND=false;   // true にすると、ラウンドをクリアするたびにアイテムが消える（毎ラウンド買い直し）
-const KS=['pico','dragon','hugo','fcat','wick','bull','gully','quantic','billy','smarty','fat'];
+const KS=['pico','dragon','hugo','fcat','wick','bull','gully','quantic','billy','smarty','fat','staaal','bugo','karan'];
 let camMan=false,camV=0,camDir=0,buf=0,itemPotion=false,itemPickaxe=false,itemShield=false,runAv=null,shFx=null,paused=false,confirmT=false,pauseImg=null,round=1,rc=0,win=false,clear=false,iv0=60,iv1=90,curses=[],cam=0,st='TITLE',af=0,ch=[],P=[],pops=[],lock=0,flash=0,shake=0,msg=null,best=0,order=0,firstAf=0,t0=0,cd=0,cn=3,rank=[],pf=0,goalT=0;
 let gx=0,gd=1,gs=2,zc=100,zw=36,pcd=0;
 
@@ -1137,6 +1156,31 @@ function body(k){
     Q(-6,-17,2,10,'#1a1a1a');Q(4,-17,2,10,'#1a1a1a');Q(-5,-19,10,3,'#1a1a1a');
     Q(-4,-17,8,7,'#c87830');Q(-3,-15,2,2,'#fff');Q(1,-15,2,2,'#fff');Q(-2,-15,1,2,'#3a1a10');Q(2,-15,1,2,'#3a1a10');
     Q(-3,-16,2,1,'#1a1a1a');Q(1,-16,2,1,'#1a1a1a');Q(-1,-12,2,1,'#e87a9a');Q(-5,-14,1,1,'#fff')
+  }else if(k==='staaal'){
+    Q(-6,-11,12,6,'#2a2e38');Q(-5,-10,10,4,'#f0d8a8');Q(-7,-11,2,4,'#7a4a22');Q(5,-11,2,4,'#7a4a22');
+    Q(-7,-7,2,2,'#f0c090');Q(5,-7,2,2,'#f0c090');Q(-4,-5,8,3,'#222834');Q(-1,-5,2,2,'#7a4a22');
+    Q(-5,-1,4,1,'#4a3219');Q(1,-1,4,1,'#4a3219');
+    Q(-6,-22,2,4,'#e8dcc0');Q(4,-22,2,4,'#e8dcc0');Q(-5,-19,10,7,'#e8dcc0');
+    Q(-4,-17,2,2,'#111');Q(2,-17,2,2,'#111');Q(-1,-15,2,2,'#111');
+    Q(-4,-13,1,3,'#d8c8a8');Q(-1,-13,2,3,'#d8c8a8');Q(3,-13,1,3,'#d8c8a8')
+  }else if(k==='bugo'){
+    const pb='#fff',rd='#e03028',sn='#1a1a1a';
+    Q(-6,-10,2,4,pb);Q(4,-10,2,4,pb);Q(-6,-6,2,1,pb);Q(4,-6,2,1,pb);
+    Q(-5,-10,10,5,pb);Q(-2,-8,1,2,rd);Q(-1,-8,2,1,rd);Q(-1,-7,1,1,rd);
+    Q(-4,-5,8,3,rd);Q(-4,-2,3,2,pb);Q(1,-2,3,2,pb);
+    Q(-5,-19,2,2,pb);Q(3,-19,2,2,pb);Q(-5,-18,1,1,'#d8dee8');Q(4,-18,1,1,'#d8dee8');
+    Q(-5,-17,10,7,pb);Q(-6,-15,1,3,pb);Q(5,-15,1,3,pb);
+    Q(-4,-15,3,2,sn);Q(1,-15,3,2,sn);Q(-1,-15,2,1,sn);
+    Q(-3,-14,1,1,pb);Q(2,-14,1,1,pb);
+    Q(-1,-12,2,1,sn);Q(-2,-11,4,1,sn)
+  }else if(k==='karan'){
+    const dk='#5a3822',su='#1e222a',rt='#d02020';
+    Q(-5,-10,10,6,su);Q(-6,-10,1,5,su);Q(5,-10,1,5,su);
+    Q(-1,-10,2,1,'#fff');Q(0,-9,1,4,rt);
+    Q(-4,-4,8,3,su);Q(-4,-1,3,1,'#111');Q(1,-1,3,1,'#111');
+    Q(-4,-17,8,7,dk);Q(-4,-18,8,2,'#1a1412');Q(-5,-16,1,2,'#1a1412');Q(4,-16,1,2,'#1a1412');
+    Q(-3,-15,2,1,'#111');Q(1,-15,2,1,'#111');Q(-2,-14,1,1,'#fff');Q(2,-14,1,1,'#fff');
+    Q(-2,-12,4,1,'#3a2010')
   }else{
     const G='#8a8e96',D='#1a1c22',C='#ece8dc';
     Q(-6,-8,12,5,D);Q(-4,-3,3,3,D);Q(1,-3,3,3,D);Q(-4,-1,3,1,G);Q(1,-1,3,1,G);Q(0,-7,1,1,'#aaa');Q(0,-5,1,1,'#aaa');Q(-7,-8,1,4,D);Q(6,-8,1,4,D);
@@ -1156,6 +1200,9 @@ function tool(k,ph){
   else if(k==='quantic'){if(ph){Q(6,-7,3,4,'#ff77bb');Q(5,-3,4,4,'#3a3a42');Q(4,3,6,1,'#fff');Q(6,2,2,3,'#fff')}else{Q(6,-14,4,4,'#3a3a42');Q(6,-10,3,2,'#ff77bb')}}
   else if(k==='billy'){if(!ph){Q(6,-22,1,10,'#9a6a2a');Q(5,-25,3,3,'#c8ccd8');Q(5,-25,3,1,'#fff')}else{Q(6,-9,1,9,'#9a6a2a');Q(5,0,4,3,'#c8ccd8');Q(5,3,4,1,'#8890a0')}}
   else if(k==='smarty'){if(!ph){Q(6,-17,2,3,'#222');Q(5,-21,4,4,'#999');Q(6,-20,2,1,'#444')}else{Q(6,-9,2,5,'#222');Q(5,-4,4,4,'#999');Q(6,-3,2,1,'#444');Q(3,2,8,1,'#7efff5');Q(2,4,10,1,'#7efff5');Q(4,6,6,1,'#7efff5')}}
+  else if(k==='staaal'){if(!ph){Q(6,-23,1,13,'#7a4a22');Q(4,-24,5,3,'#c8d0dc');Q(8,-25,2,5,'#e8eef8')}else{Q(6,-10,1,12,'#7a4a22');Q(4,1,5,3,'#c8d0dc');Q(8,0,2,5,'#e8eef8')}}
+  else if(k==='bugo'){if(!ph){Q(6,-12,3,2,'#ff4ad8');Q(7,-10,2,1,'#ff4ad8');Q(6,-9,2,1,'#ff4ad8')}else{Q(6,-12,3,2,'#ff4ad8');Q(7,-10,2,1,'#ff4ad8');Q(6,-9,2,1,'#ff4ad8');Q(6,-6,3,1,'#ff4ad8');Q(7,-4,2,1,'#ff8ae8');Q(6,-2,3,1,'#ff4ad8');Q(7,0,2,1,'#ff8ae8');Q(6,2,3,1,'#ff4ad8')}}
+  else if(k==='karan'){if(!ph){Q(6,-9,4,2,'#3a3e46');Q(5,-8,2,2,'#222');Q(8,-7,2,3,'#222')}else{Q(6,-9,4,2,'#3a3e46');Q(5,-8,2,2,'#222');Q(8,-7,2,3,'#222');Q(8,-4,2,2,'#ffe040');Q(7,-2,4,1,'#fff');Q(7,0,4,1,'#ffe040');Q(8,2,2,1,'#fff')}}
   else{if(!ph){Q(6,-27,1,1,'#fff');Q(6,-26,1,12,'#dfe4ee');Q(4,-14,5,1,'#d8b030');Q(6,-13,1,3,'#6a3a1a');Q(6,-10,1,1,'#d8b030')}else{Q(6,-9,1,3,'#6a3a1a');Q(4,-6,5,1,'#d8b030');Q(6,-5,1,10,'#dfe4ee');Q(6,5,1,1,'#fff')}}
 }
 function drawCh(k,x,fy,an,bkd,gold){
@@ -1172,16 +1219,18 @@ function drawCh(k,x,fy,an,bkd,gold){
 function flag(k,x){
   const fx=x+16,fy=SY-26-cam,p=(a,b,w,h,c)=>R(fx+a,fy+b,w,h,c),sh=(rows,y0,c)=>rows.forEach((r,n)=>r.forEach(v=>p(v[0],y0+n,v[1]-v[0]+1,1,c)));
   R(x+15,fy,2,26,'#ccc');
-  p(0,0,20,16,{cat:'#fff',pico:'#8a1a2a',dragon:'#111',hugo:'#fff',fcat:'#8a1010',wick:'#fff',bull:'#1a0a2a',gully:'#111',quantic:'#fff',billy:'#f6d020',smarty:'#fff',fat:'#111'}[k]);
+  p(0,0,20,16,{cat:'#fff',pico:'#8a1a2a',dragon:'#111',hugo:'#fff',fcat:'#8a1010',wick:'#fff',bull:'#1a0a2a',gully:'#111',quantic:'#fff',billy:'#f6d020',smarty:'#fff',staaal:'#111',bugo:'#fff',karan:'#111',fat:'#111'}[k]);
   if(k==='cat')sh([[[9,10]],[[9,10]],[[8,11]],[[4,4],[8,11],[15,15]],[[3,5],[7,12],[14,16]],[[1,1],[4,6],[8,11],[13,15],[18,18]],[[1,2],[5,14],[17,18]],[[2,17]],[[4,15]],[[6,13]],[[8,11]],[[9,10]],[[9,10]]],1,'#2ca84a');
   else if(k==='pico'){p(4,4,12,2,'#ffd800');p(6,6,2,6,'#ffd800');p(12,6,2,6,'#ffd800')}
   else if(k==='dragon')T('D',fx+10,fy+3,'#999',2,'c',null);
-  else if(k==='hugo'||k==='quantic')T('F',fx+10,fy+3,'#e62058',2,'c',null);
+  else if(k==='hugo'||k==='quantic'||k==='bugo')T('F',fx+10,fy+3,'#e62058',2,'c',null);
   else if(k==='fcat')T('X',fx+10,fy+3,'#fff',2,'c',null);
   else if(k==='bull'){p(4,3,6,10,'#ff3a8a');p(6,5,2,6,'#1a0a2a');p(10,3,6,10,'#ff3a8a');p(12,5,2,6,'#1a0a2a')}
   else if(k==='gully'){p(5,3,10,2,'#fff');p(5,3,2,10,'#fff');p(5,11,10,2,'#fff');p(13,8,2,5,'#fff');p(10,8,5,2,'#fff');p(8,6,3,1,'#f6b830')}
   else if(k==='billy')T('B',fx+10,fy+3,'#d02020',2,'c',null);
   else if(k==='smarty'){p(0,0,7,16,'#008751');p(13,0,7,16,'#008751')}
+  else if(k==='staaal'){p(6,2,2,2,'#fff');p(12,2,2,2,'#fff');p(7,4,6,5,'#fff');p(8,6,1,1,'#111');p(11,6,1,1,'#111');p(7,9,1,3,'#fff');p(10,9,1,3,'#fff');p(12,9,1,3,'#fff')}
+  else if(k==='karan'){p(4,5,1,3,'#ffd700');p(15,5,1,3,'#ffd700');p(5,6,10,4,'#ffd700');p(5,5,2,1,'#ffd700');p(9,5,2,1,'#ffd700');p(13,5,2,1,'#ffd700');p(5,10,10,1,'#e6b800');p(7,7,1,1,'#e02020');p(10,7,1,1,'#2080ff');p(12,7,1,1,'#20c060')}
   else if(k==='fat'){p(5,3,10,9,'#d070f0');p(6,3,8,3,'#e8c8f8');p(5,1,2,3,'#f0e0ff');p(13,1,2,3,'#f0e0ff');p(8,6,2,1,'#111');p(11,6,2,1,'#111');p(9,9,2,1,'#111');p(1,7,4,1,'#ff60d0');p(15,7,4,1,'#ff60d0');p(2,10,3,1,'#ff60d0');p(15,10,3,1,'#ff60d0')}
   else{sh(WR.map(r=>r.map(v=>[v[0]+4,v[1]+4])),0,'#000');p(6,9,2,4,'#fff');p(10,8,2,4,'#fff')}
 }
@@ -1383,6 +1432,33 @@ function resetItems(){itemPotion=false;itemPickaxe=false;itemShield=false;runAv=
 try{updateStartLabel()}catch(e){}
 loadTitleBoard();callGasApi("startSession").catch(function(){});   // 起動時にボードを読み、サーバーを軽く起こしておく
 
+/* ---------- キャラ選択（Morph Potion：課金の確定後、ゲーム開始の前） ---------- */
+const CS_NAMES={pico:'Pico',dragon:'D.Dragon',hugo:'Hugo',fcat:'Fcat (Tally)',wick:'Wick',bull:'Bullnamix',gully:'Gully',quantic:'Quantic',billy:'Billy',smarty:'Smarty',fat:'Fat Cat',staaal:'StaaalStaalesen',bugo:'BUGO',karan:'KingKaran'};
+let csOpen=false,csSel=-1,csDone=null,csCards=[];
+function csPick(i){
+  csSel=i;csCards.forEach((o,j)=>{o.el.classList.toggle('sel',j===i);o.el.setAttribute('aria-pressed',String(j===i))});
+  const b=$('csOk');b.disabled=false;b.textContent='PLAY AS '+CS_NAMES[KS[i]].toUpperCase();
+  try{csCards[i].el.scrollIntoView({block:'nearest'})}catch(e){}
+  bossTone('square',880,1320,.06,.08)}
+function csConfirm(){
+  if(!csOpen||csSel<0)return;csOpen=false;$('charSelect').style.display='none';
+  const f=csDone;csDone=null;f(KS[csSel])}
+function openCharSelect(done){
+  if(!csCards.length)csCards=KS.map((k,i)=>{
+    const el=document.createElement('button');el.type='button';el.className='cs-card';
+    el.innerHTML='<canvas class="cs-ch" width="64" height="70"></canvas><canvas class="cs-flag" width="20" height="16"></canvas><span class="cs-name">'+CS_NAMES[k]+'</span>';
+    el.addEventListener('click',()=>csPick(i));$('csList').appendChild(el);
+    const c=el.querySelectorAll('canvas'),sg=g,sc=cam;g=c[1].getContext('2d');cam=SY-26;flag(k,-16);g=sg;cam=sc;
+    return{k,el,x:c[0].getContext('2d')}});
+  csOpen=true;csSel=-1;csDone=done;
+  csCards.forEach(o=>{o.el.classList.remove('sel');o.el.setAttribute('aria-pressed','false')});
+  const b=$('csOk');b.disabled=true;b.textContent='SELECT A CHARACTER';
+  document.querySelector('.cs-sub').style.visibility=BILLING_ENABLED?'visible':'hidden';
+  $('charSelect').style.display='flex';$('charSelect').scrollTop=0;drawCharSelect()}
+function drawCharSelect(){   // 選んだキャラだけ、道具を振って動く
+  const sg=g;csCards.forEach((o,i)=>{g=o.x;g.clearRect(0,0,64,70);R(8,58,48,3,'#1e1208');drawCh(o.k,30,58,i===csSel?(af%48<24?15:6):0,false)});g=sg}
+$('csOk').addEventListener('click',csConfirm);$('csOk').addEventListener('touchend',e=>{e.preventDefault();csConfirm()},{passive:false});
+
 /* ---------- タイトル／スタート／ポーズ ---------- */
 /* ===== ゲームオーバー後の「アイテム付きリプレイ」（A＝無料／B＝アイテムを選んで課金。ウォレット接続中だけ）===== */
 let retryMenu=false;   // true の間は、アイテム画面が開いている（ジャンプ・ポーズ・SELECTはタイトル画面と同じく無効）
@@ -1402,7 +1478,7 @@ function closeRetryMenu(){   // BACK：ゲームオーバー画面に戻る（�
 function returnToTitle(){
   clearRetryMode();paused=false;confirmT=false;resetItems();bgmOff();startPressed=false;
   $('btnMineStart').classList.remove('pressed');st='TITLE';P=[];rollTitle();ov.style.display='flex';loadTitleBoard()}
-function beginRun(){round=1;runAv=null;newGame()}
+function beginRun(av){round=1;runAv=av||null;newGame()}
 function pressStart(e){
   if(e&&e.preventDefault)e.preventDefault();
   if(startPressed)return;startPressed=true;
@@ -1411,9 +1487,12 @@ function pressStart(e){
   Promise.resolve(purchaseItems()).then(ok=>{
     if(!ok){startPressed=false;b.classList.remove('pressed');hideBusy();return}
     setTimeout(()=>{
-      hideBusy();clearRetryMode();ov.style.display='none';beginRun();
-      if(selectedItemIds().length>0){try{window.focus()}catch(e){}st='READY'}   // 課金したときだけ：1回タップするまで始めない（BGMもそのとき開始）
-      else{reviveAudio();bgmOn();keepAudioAlive()}},380)})}
+      hideBusy();
+      const go=av=>{
+        clearRetryMode();ov.style.display='none';beginRun(av);
+        if(selectedItemIds().length>0){try{window.focus()}catch(e){}st='READY'}   // 課金したときだけ：1回タップするまで始めない（BGMもそのとき開始）
+        else{reviveAudio();bgmOn();keepAudioAlive()}};
+      if(itemPotion)openCharSelect(go);else go()},380)})}
 function readyStart(){if(st!=='READY')return;reviveAudio();bgmOn();keepAudioAlive();st='ROUND';rc=0}
 function act2(){if(paused||confirmT||ov.style.display!=='none')return;
   if(st==='READY'){readyStart();return}
@@ -1455,6 +1534,11 @@ addEventListener('pointerdown',e=>{if(st==='READY'&&!paused){if(e.target&&e.targ
 addEventListener('keydown',e=>{
   if(e.target&&e.target.id==='xInput')return;
   if(e.repeat&&['Space','Enter','KeyA','KeyZ','KeyB','KeyX','KeyM','Backspace'].indexOf(e.code)>=0){e.preventDefault();return}   // 押しっぱなしでは、何も起きない   // X ID入力中は、ゲームのキー操作を無効にする
+  if(csOpen){   // キャラ選択中：十字キーで選んで、A / Space / Enter で決定
+    const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[e.code];
+    if(m){e.preventDefault();csPick(csSel<0?0:(csSel+m+KS.length)%KS.length)}
+    else if(['Space','Enter','KeyA','KeyZ'].indexOf(e.code)>=0){e.preventDefault();if(!e.repeat)csConfirm()}
+    return}
   if(confirmT){e.preventDefault();if(e.code==='KeyA'||e.code==='KeyZ')answerTitleConfirm(true);else if(e.code==='KeyB'||e.code==='KeyX'||e.code==='Escape')answerTitleConfirm(false);return}
   if(retryMenu){   // アイテム画面が開いている間：B / X / Esc で閉じる。ほかのゲームのキーは無効
     if(e.code==='KeyB'||e.code==='KeyX'||e.code==='Escape'){e.preventDefault();closeRetryMenu()}
@@ -1498,7 +1582,7 @@ function drawTitle(){
   g=sg;
 }
 let last=performance.now(),acc=0;
-function loop(t){if(paused){last=t;acc=0;requestAnimationFrame(loop);return}acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){upd();acc-=1000/60}if(ov.style.display==='none')draw();else{af++;drawTitle()}requestAnimationFrame(loop)}
+function loop(t){if(paused){last=t;acc=0;requestAnimationFrame(loop);return}acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){upd();acc-=1000/60}if(ov.style.display==='none')draw();else{af++;drawTitle();if(csOpen)drawCharSelect()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 })();
   </script>
