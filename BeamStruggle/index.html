@@ -293,7 +293,7 @@
           <div class="retry-hide" style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
             <h1 class="title-glow" style="font-size: 26px; margin-bottom: 5px;">BEAM STRUGGLE</h1>
           </div>
-          <canvas id="titleCanvas" class="retry-hide" width="206" height="50" style="width:206px;height:50px;image-rendering:pixelated;margin:2px 0 8px;"></canvas>
+          <canvas id="titleCanvas" class="retry-hide" width="216" height="50" style="width:216px;height:50px;image-rendering:pixelated;margin:2px 0 8px;"></canvas>
           <div class="retry-only lb-title" style="font-size: 14px; margin-bottom: 10px;">REPLAY WITH ITEMS</div>
           <div class="mode-buttons">
             <div class="item-area">
@@ -336,7 +336,7 @@
 
   <script>
 (()=>{
-const W=240,H=160,GY=124,CX=28,DX=212,BY=GY-13,HL=CX+10,HR=DX-13;
+const W=240,H=160,GY=124,CX=28,DX=212,BY=GY-14,HL=CX+10,HR=DX-20;
 const cv=document.getElementById('gameCanvas');let g=cv.getContext('2d');
 g.imageSmoothingEnabled=false;
 const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h)};
@@ -664,40 +664,25 @@ document.addEventListener('visibilitychange',function(){
 
 const au=()=>{const c=ensureAudioCtx();if(c&&c.state!=='running')c.resume().catch(function(){})};
 
-/* ---------- 敵データ30体 C(名前,技名,顔色,服色,影色,ビーム3色,ビーム種,飾り[x,y,w,h,色],目色,透明度) ---------- */
-/* ビーム種: s=太い光線 t=細い光線 z=ギザギザ雷 w=うねり d=弾の連射 p=虹 g=歪み(クトゥルフ) */
-const C=(n,a,h,m,d,b,s,x,e,al)=>({n,a,h,m,d,b,s,x,e,al});
+/* ---------- 敵データ15体 C(キャラ名,技名,ビーム3色,ビーム種,絵のキー) ---------- */
+/* ビーム種: s=太い光線 t=細い光線 z=雷 w=うねり d=弾の連射 p=虹 g=歪み。ステージ14=Hugo、15=GANJA CAT（自分自身） */
+const C=(n,a,b,s,k)=>({n,a,b,s,k});
 const E=[
-C('ALICE','CHESS PIECES','#f8e0c8','#7ac8f0','#e8e8f0',['#ff9ac8','#9ad0ff','#ffffff'],'d',[[-9,-24,14,3,'#f0d050'],[-10,-22,3,10,'#f0d050'],[4,-22,2,8,'#f0d050'],[-8,-27,5,3,'#2a3a4a'],[0,-27,5,3,'#2a3a4a'],[-3,-26,3,2,'#2a3a4a'],[-5,-10,7,8,'#fff']]),
-C('SHERLOCK','REVOLVER SHOT','#f0d0b0','#6a5a40','#3a3020',['#b84a00','#ff9a2a','#fff0c0'],'d',[[-9,-24,15,3,'#8a7a50'],[-8,-26,13,3,'#8a7a50'],[-9,-22,2,2,'#8a7a50'],[5,-22,2,2,'#8a7a50'],[2,-12,5,1,'#4a3020'],[6,-13,2,2,'#4a3020']]),
-C('PHANTOM','WIRE NEEDLES','#f0e8e0','#1a1a2a','#0a0a14',['#606a78','#c0c8d4','#ffffff'],'t',[[-8,-22,7,9,'#fff'],[-9,-24,15,2,'#111'],[-7,-27,11,3,'#111'],[-10,-12,3,11,'#a01020']]),
-C('MR HYDE','ACID FLASK','#6a8a5a','#2a2a3a','#101018',['#2a8a00','#6aff2a','#d8ff9a'],'d',[[-10,-25,16,4,'#1a1a1a'],[-11,-22,3,4,'#1a1a1a'],[5,-23,2,3,'#1a1a1a'],[-1,-13,1,1,'#fff']],'#6aff2a'),
-C('INVISIBLE MAN','PRISM BEAM','#e8e0d0','#c8c0b0','#8a8070',['#6a4aff','#4ac8ff','#ffffff'],'p',[[-7,-20,12,4,'#111'],[-8,-17,13,1,'#a8a090'],[-9,-24,15,2,'#3a3a3a'],[-7,-27,11,3,'#3a3a3a']],'#111',.6),
-C('ZOMBIE','TOXIC BREATH','#7aa060','#5a4a3a','#2a3020',['#2f5a10','#7fb62a','#c8e868'],'w',[[-7,-8,3,1,'#2a2a1a'],[-6,-23,3,2,'#3a3020'],[-3,-14,5,1,'#400']],'#e8e86a'),
-C('JACK O LANTERN','JACK FIRE','#ff8a1a','#3a2a1a','#201408',['#c04a00','#ff8a1a','#ffe08a'],'d',[[-3,-26,3,4,'#3a8a2a'],[-3,-22,1,10,'#c85a0a'],[-6,-15,10,2,'#ffe14a'],[-4,-14,2,2,'#ff8a1a'],[0,-14,2,2,'#ff8a1a']],'#ffe14a'),
-C('FRANKENSTEIN','THUNDER BOLT','#8ab070','#4a5a6a','#2a2a30',['#2a5cff','#7ad0ff','#e6f8ff'],'z',[[-8,-25,13,3,'#1a1a1a'],[-10,-18,2,2,'#aab'],[5,-18,2,2,'#aab'],[-6,-16,1,3,'#2a3a20']]),
-C('YUKI ONNA','BLIZZARD SHOT','#f4faff','#dde8f4','#a8c0d8',['#7ac8e8','#d0f0ff','#ffffff'],'d',[[-10,-24,15,3,'#1a1a28'],[-10,-22,3,16,'#1a1a28'],[4,-22,2,10,'#1a1a28'],[-2,-14,4,1,'#c04060']],'#4ac8ff'),
-C('MOMOTARO','DANGO SHOT','#f0d0b0','#f0f0f0','#c8a0a0',['#e88aa0','#ffc0cc','#fff0f2'],'d',[[-8,-21,13,2,'#fff'],[-2,-22,2,2,'#e03030'],[-3,-26,4,4,'#1a1a1a'],[-7,-6,10,2,'#e03060']]),
-C('VAMPIRE','BAT SWARM','#e8e0e8','#1a1020','#4a0a1a',['#2a0010','#c4122a','#ff6a6a'],'d',[[-8,-23,13,3,'#111'],[-10,-12,3,11,'#a01020'],[-1,-13,1,2,'#fff'],[2,-13,1,2,'#fff']],'#ff2a2a'),
-C('PEGASUS','FEATHER STORM','#f4f4f4','#e8eef8','#b0b8c8',['#9ab0c8','#e8f0ff','#ffffff'],'d',[[-14,-20,6,3,'#fff'],[-16,-17,6,3,'#dde6f4'],[-13,-14,5,2,'#fff'],[-9,-24,3,6,'#a0b8e8'],[-6,-26,2,4,'#f4f4f4'],[0,-26,2,4,'#f4f4f4'],[3,-17,6,5,'#f4f4f4']]),
-C('MINOTAUR','SHOCKWAVE','#8a5a3a','#6a3a1a','#3a2010',['#7a3a10','#d9822b','#ffd08a'],'d',[[-10,-26,3,5,'#f0e8d0'],[3,-26,3,5,'#f0e8d0'],[3,-17,5,5,'#a8744c'],[3,-14,2,2,'#ffd700']]),
-C('MEDUSA','PETRIFY GAZE','#a8d890','#3a8a5a','#1a4a30',['#7a2a9a','#d070d0','#ffc8ff'],'s',[[-9,-24,2,4,'#4aa04a'],[-5,-26,2,4,'#4aa04a'],[-1,-26,2,4,'#6ad06a'],[3,-24,2,4,'#4aa04a']],'#d070d0'),
-C('CERBERUS','HELLFIRE BREATH','#3a2a2a','#2a1a1a','#100808',['#3a1000','#e86a10','#ffc040'],'w',[[-12,-26,6,7,'#3a2a2a'],[2,-28,6,7,'#3a2a2a'],[-10,-24,2,2,'#ff4a1a'],[4,-26,2,2,'#ff4a1a'],[-10,-8,2,2,'#ff6a10']],'#ff4a1a'),
-C('NINE TAIL FOX','FOXFIRE','#f4ecd8','#e8e0c8','#c8b890',['#0a9a9a','#3ae8d8','#c0fff4'],'d',[[-7,-27,3,5,'#f4ecd8'],[0,-27,3,5,'#f4ecd8'],[-6,-26,1,3,'#ff9ab0'],[-15,-18,3,8,'#f4ecd8'],[-14,-22,3,6,'#f0f8ff'],[-16,-13,3,6,'#e8e0c8'],[-15,-19,2,2,'#3ae8d8']],'#e03a3a'),
-C('SHUTEN DOJI','SAKE BREATH','#d85a4a','#4a2a5a','#2a1030',['#b82a0a','#ff5a2a','#ffc09a'],'w',[[-8,-27,2,5,'#f0e8d0'],[2,-27,2,5,'#f0e8d0'],[-9,-24,14,2,'#a02010'],[-12,-10,4,6,'#c89a30'],[-11,-12,2,2,'#c89a30'],[-1,-13,1,2,'#fff']]),
-C('CU CHULAINN','GAE BOLG','#e8c8a8','#8a1a1a','#4a0a0a',['#7a0a0a','#e01a1a','#ffa0a0'],'t',[[-9,-24,14,3,'#1a1a1a'],[-10,-22,3,6,'#1a1a1a'],[-6,-17,1,3,'#c01010'],[0,-17,1,3,'#c01010'],[-9,-33,1,32,'#a0a0a0'],[-10,-35,3,3,'#e0e0e0']]),
-C('KING ARTHUR','EXCALIBUR WAVE','#f0d0b0','#3a5aa0','#1a2a50',['#c8b070','#fff0b0','#ffffff'],'s',[[-8,-25,13,3,'#ffd700'],[-8,-27,2,2,'#ffd700'],[-4,-27,2,2,'#ffd700'],[0,-27,2,2,'#ffd700'],[-9,-22,2,6,'#c8a030'],[-10,-12,3,10,'#c02020'],[-4,-9,6,5,'#c8d0e0']]),
-C('MERLIN','STAR BEAM','#f0d8c0','#2a3a8a','#101a4a',['#101a6a','#2a4ad8','#9ac0ff'],'w',[[-9,-25,15,2,'#2a3a8a'],[-7,-30,10,5,'#2a3a8a'],[-4,-34,4,4,'#2a3a8a'],[-3,-29,2,2,'#ffe14a'],[-7,-14,10,5,'#e8e8f0']]),
-C('BARONG','HOLY ORB','#e8c030','#c02020','#601010',['#d8a010','#ffe13a','#fffbc0'],'s',[[-12,-26,19,5,'#e8e8f0'],[-13,-22,4,10,'#e8e8f0'],[5,-22,3,8,'#e8e8f0'],[-6,-28,9,2,'#ffd700'],[-2,-13,1,2,'#fff'],[2,-13,1,2,'#fff']],'#fff'),
-C('SUN WUKONG','QI BLAST','#d09a50','#e8a020','#7a4a10',['#c8700a','#ffb02a','#fff0a0'],'s',[[-8,-24,13,2,'#6a4a20'],[-8,-22,13,1,'#ffd700'],[-8,-32,1,9,'#c04a2a'],[3,-32,1,9,'#c04a2a'],[-11,-6,3,2,'#d09a50']]),
-C('ANUBIS','JUDGMENT RAY','#2a2a30','#c8a030','#1a1a20',['#1a1020','#ffc43a','#fff0b0'],'s',[[-7,-28,3,6,'#2a2a30'],[0,-28,3,6,'#2a2a30'],[3,-17,6,4,'#2a2a30'],[-8,-12,11,2,'#ffd700']],'#ffd700'),
-C('THOR','MJOLNIR STRIKE','#f0d0b0','#8a2a2a','#4a1a1a',['#4a2aff','#8a6aff','#d8ccff'],'z',[[-9,-24,14,3,'#e8c040'],[-9,-22,2,6,'#e8c040'],[-7,-14,10,3,'#c8a020'],[-10,-26,3,3,'#d0d0d0'],[4,-26,3,3,'#d0d0d0']]),
-C('POSEIDON','TRIDENT TORRENT','#e8d0b0','#1a4a8a','#0a2050',['#0a2a8a','#1a6ae8','#7ad0ff'],'w',[[-8,-25,13,3,'#3ae8d8'],[-7,-14,10,4,'#a8e8f0'],[-9,-22,2,7,'#a8e8f0']]),
-C('ODIN','GUNGNIR','#e8d0b8','#3a4a6a','#1a2030',['#2a7ad0','#7ad0ff','#e8f8ff'],'t',[[-10,-24,17,2,'#2a3a5a'],[-7,-27,11,3,'#2a3a5a'],[-7,-14,10,3,'#b0b0b0'],[0,-20,4,3,'#000']]),
-C('ZEUS','KERAUNOS','#f0d0b0','#e8e8f0','#a0a0b0',['#b8860b','#ffd700','#fff6b0'],'z',[[-7,-14,10,4,'#f4f4f4'],[-9,-24,14,3,'#f4f4f4'],[-9,-22,2,6,'#f4f4f4'],[-8,-25,13,1,'#ffd700']]),
-C('KALI','DESTRUCTION WAVE','#3a50a0','#4a1a5a','#1a0a20',['#1a0a1e','#d010a0','#ff90e8'],'z',[[-8,-25,13,2,'#ffd700'],[-6,-27,2,2,'#ffd700'],[-9,-23,2,12,'#111'],[0,-13,2,4,'#e03030'],[-2,-22,2,2,'#e01010'],[-12,-10,5,2,'#3a50a0'],[-12,-6,5,2,'#3a50a0']]),
-C('RA','SOLAR FLARE','#c8a070','#e87020','#802800',['#e8501a','#ffa040','#fff4d8'],'s',[[-6,-29,10,4,'#ff7a1a'],[-5,-30,8,6,'#ff7a1a'],[-3,-28,4,3,'#ffe08a'],[3,-16,4,3,'#ffd700']]),
-C('CTHULHU','MADNESS RAY','#2a6a4a','#1a3a30','#0a2018',['#2a0a4a','#2a8a5a','#c060ff'],'g',[[-8,-24,13,3,'#2a6a4a'],[-5,-14,2,6,'#3a8a5a'],[-2,-14,2,8,'#2a6a4a'],[1,-14,2,6,'#3a8a5a'],[3,-13,2,5,'#2a6a4a'],[-14,-26,6,8,'#1a2a20'],[-16,-22,4,8,'#1a2a20']],'#e8e83a')
+C('FCAT (TALLY)','POISON RAY',['#4a1a7a', '#3aff5a', '#d8ffd8'],'g','fcat'),
+C('BULLNAMIX','BULL CHARGE',['#166534', '#eab308', '#fef9c3'],'s','bull'),
+C('WICK','GHOST WAVE',['#475569', '#cbd5e1', '#ffffff'],'w','wick'),
+C('KINGKARAN','ROYAL RAY',['#b45309', '#facc15', '#ffffff'],'s','karan'),
+C('GULLY','FISH BOMB',['#991b1b', '#ef4444', '#fecaca'],'d','gully'),
+C('QUANTIC','QUANTUM PRISM',['#db2777', '#facc15', '#fef08a'],'p','quantic'),
+C('FAT CAT','SWORD SLASH',['#4c1d95', '#a78bfa', '#f5f3ff'],'t','fat'),
+C('BUGO','GLITCH BEAM',['#a21caf', '#f0abfc', '#fae8ff'],'g','bugo'),
+C('SMARTY','CYBER LASER',['#0f766e', '#2dd4bf', '#ccfbf1'],'t','smarty'),
+C('BILLY','HAMMER THUNDER',['#1e40af', '#60a5fa', '#eff6ff'],'z','billy'),
+C('D.DRAGON','BLUE FLAME',['#1d4ed8', '#38bdf8', '#e0f2fe'],'w','dragon'),
+C('STAAALSTAALESEN','BATTLE AXE',['#78350f', '#d97706', '#fef3c7'],'s','staaal'),
+C('PICO','PICKAXE BEAM',['#b91c1c', '#f59e0b', '#fef08a'],'s','pico'),
+C('HUGO','PINK PUNCH',['#db2777', '#f472b6', '#fce7f3'],'d','hugo'),
+C('GANJA CAT','GANJA BEAM',['#15803d', '#4ade80', '#dcfce7'],'s','cat')
 ];
 
 /* ---------- 背景（最初に1回だけ描いて使い回す） ---------- */
@@ -718,7 +703,7 @@ const bg=document.createElement('canvas');bg.width=W;bg.height=H;
 })();
 
 /* ---------- ゲーム状態 ---------- */
-const DEV=false,MAXR=30;
+const DEV=false,MAXR=15;
 let fp=0,chg=0,fExt=0,pExt=0,pe=0,peak=0,tw=[],st='TITLE',rd=1,cp=0,cs=0,cf=0,ip=0,af=0,P=[],win=null,fx=0,lock=0,taps=[],stun=0,rock=null,flash=0,boomed=0,best=0;
 try{best=+localStorage.getItem('gcBeamStruggleBest')||0}catch(e){}
 const go=s=>{st=s;if(s==='WIN'||s==='LOSE'||s==='CLEAR')lock=performance.now()+1200;if(s==='LOSE'||s==='CLEAR'){sel=0;try{refreshItemUI()}catch(e){}submitScore()}};   // 死亡・クリアでアイテムは使い切り（再購入が必要）
@@ -1353,7 +1338,7 @@ $('btnMusicToggle').addEventListener('click',function(){
 });
 
 /* ---------- タイトル画面の演出（ネコ vs ゾンビの接戦ループ） ---------- */
-const TW=206,TH=50,tg=$('titleCanvas').getContext('2d'),ZR=E.findIndex(e=>e.n==='ZOMBIE')+1;
+const TW=216,TH=50,tg=$('titleCanvas').getContext('2d'),ZR=E.findIndex(e=>e.k==='pico')+1;
 tg.imageSmoothingEnabled=false;
 function drawTitle(){
   const sg=g,sr=rd,sc=cp;
@@ -1377,14 +1362,14 @@ function upd(){
     if(stun>0){stun--;cp-=.6}
     if(rock){rock.y+=rock.v;if(rock.y>=GY){rock.y=GY;if(!rock.done){rock.done=1;playSound('hit');spark(10,GY-3,10)}}}
     cp=Math.max(-70,Math.min(70,cp));
-    if(af%2===0){motes(CX,AUC[act][2],(1+Math.round(pe/2))*ASC[act],ASC[act]);motes(DX,E[rd-1].b[2],1+Math.round((rd-1)/10))}
+    if(af%2===0){motes(CX,AUC[act][2],(1+Math.round(pe/2))*ASC[act],ASC[act]);motes(DX,E[rd-1].b[2],1+Math.round((rd-1)/5))}
     if(cp>=70)fin('P');else if(cp<=-70)fin('E'); // 白い棒が端に着いたら、カウント0を待たず即決着
     else if(--chg<=0)fin(cp>0?'P':'E'); // 0になった時点でゲージが中央より右なら勝ち
   }else if(st==='FIN'){
     const w=win==='P',e=E[rd-1];
     if(fp<24)fp++;else fx+=w?9:-9;
     if(!boomed&&(w?fx>=DX:fx<=CX)){boomed=1;playSound('explosion');setTimeout(function(){bossTone('sine',140,28,.5,.7);bossNoise(.4,.4,1200)},150);flash=6;
-      burst(w?DX:CX,GY-12,w?[e.h,e.m,'#ffd700','#ff7a2a','#fff']:['#6c8dbe','#a1b8de','#ff527b','#fff','#243248'])}
+      burst(w?DX:CX,GY-12,w?[e.b[0],e.b[1],e.b[2],'#ffd700','#fff']:['#6c8dbe','#a1b8de','#ff527b','#fff','#243248'])}
     if(boomed&&(w?fx>W+30:fx<-30)&&!P.length){
       if(w){if(!DEV&&rd>best){best=rd;try{localStorage.setItem('gcBeamStruggleBest',best)}catch(e){}}go('WIN');playKirarin()}
       else{go('LOSE');playSound('hit')}
@@ -1420,18 +1405,358 @@ function cat(){
   catBody();
   g.restore();
 }
-const K=1.3;
-function dog(){
-  const e=E[rd-1];
-  const Q=(x,y,w,h,c)=>{const x0=Math.round(DX-(x+w)*K),x1=Math.round(DX-x*K),y0=Math.round(GY+y*K),y1=Math.round(GY+(y+h)*K);g.fillStyle=c;g.fillRect(x0,y0,Math.max(1,x1-x0),Math.max(1,y1-y0))};
-  g.save();if(e.al)g.globalAlpha=e.al;
-  Q(-7,-11,10,10,e.m);Q(-3,-8,5,6,'rgba(255,255,255,.2)');Q(-6,-2,3,2,e.d);Q(0,-2,3,2,e.d);
-  Q(-8,-22,13,10,e.h);
-  e.x.forEach(a=>Q(a[0],a[1],a[2],a[3],a[4]));
-  const c=e.e||'#111';Q(-5,-19,2,2,c);Q(-1,-19,2,2,c);
-  Q(2,-11,6,2,e.m);Q(8,-13,3,6,e.h);
-  g.restore();
-}
+/* ---------- 敵キャラ15体：横顔（左向き）の絵。QS＝2倍のドットで描く ---------- */
+let cx0=0,fy0=0;
+const QS=(x,y,w,h,c)=>R(cx0+x*2,fy0+y*2,w*2,h*2,c);
+const WR = [
+      [[5,6]],[[5,6]],[[4,7]],[[2,2],[4,7],[9,9]],[[1,3],[5,7],[9,10]],[[1,10]],
+      [[0,11]],[[0,11]],[[0,11]],[[0,11]],[[0,11]],[[0,11]],[[1,10]],[[2,9]],[[3,8]],[[4,7]]
+    ];
+function bodySide(k) {
+      const sk = '#f0c090';
+      if (k === 'cat') {
+        const B = '#87CEEB', S = '#4169E1';
+        // 水色の猫ボディと青いストライプ・耳・しっぽ
+        QS(3, -5, 3, 2, B);
+        QS(5, -8, 2, 4, B);
+        QS(-3, -9, 7, 6, B);
+        QS(-3, -8, 7, 1, S);
+        QS(-3, -5, 7, 1, S);
+        QS(-2, -3, 2, 3, B);
+        QS(1, -3, 2, 3, B);
+        QS(-4, -17, 8, 8, B);
+        QS(-4, -19, 3, 3, B);
+        QS(1, -19, 3, 3, B);
+        QS(-1, -17, 2, 3, S);
+        // 横顔の目と口元
+        QS(-4, -14, 2, 2, '#fff');
+        QS(-4, -14, 1, 2, '#FF69B4');
+        QS(-4, -11, 3, 1, '#fff');
+        // 前に出した腕（波動拳・かめはめ波ポーズ）
+        QS(-7, -8, 4, 2, B);
+        QS(-9, -9, 2, 3, '#e6f6ff');
+      } else if (k === 'pico') {
+        // リュック（右側＝背中）
+        QS(3, -11, 3, 7, '#7a4a22');
+        QS(4, -10, 2, 2, '#5e3718');
+        // 胴体（赤シャツ・青ズボン・茶色の靴）
+        QS(-3, -9, 7, 5, '#d02828');
+        QS(-3, -4, 6, 3, '#2a4ac0');
+        QS(-4, -1, 4, 1, '#7a4a22');
+        QS(0, -1, 4, 1, '#7a4a22');
+        // 顔・髪・ヒゲ
+        QS(-4, -14, 7, 5, sk);
+        QS(-4, -11, 6, 2, '#3a2010'); // ヒゲ
+        QS(-3, -13, 1, 1, '#000');    // 目（左寄り）
+        QS(2, -14, 2, 4, '#3a2010');  // 後ろ髪・もみあげ
+        // 灰色のヘルメット＋左に出っ張る黄色ライト
+        QS(-4, -18, 8, 4, '#8a8a92');
+        QS(-5, -16, 2, 2, '#8a8a92'); // つば
+        QS(-5, -18, 2, 2, '#ffff80'); // ライト
+        // 前に出した腕（波動拳・かめはめ波ポーズ）
+        QS(-7, -8, 4, 2, '#d02828');
+        QS(-9, -9, 2, 3, sk);
+      } else if (k === 'dragon') {
+        // 後ろの翼と尻尾
+        QS(2, -16, 6, 7, '#2a2a34');
+        QS(5, -18, 4, 4, '#2a2a34');
+        QS(3, -4, 6, 2, '#1c1c24');
+        QS(8, -7, 2, 4, '#1c1c24');
+        QS(9, -8, 2, 2, '#2a2a34');
+        // 胴体とお腹
+        QS(-4, -11, 8, 8, '#1c1c24');
+        QS(-4, -9, 3, 5, '#4a4a56');
+        // 脚
+        QS(-3, -3, 3, 3, '#1c1c24');
+        QS(1, -3, 3, 3, '#1c1c24');
+        // 頭部（横向きで左に突き出す口元）
+        QS(-4, -19, 8, 8, '#1c1c24');
+        QS(-7, -15, 4, 4, '#1c1c24');
+        QS(-7, -12, 4, 1, '#2a2a34');
+        // 灰色の角（後ろ側へ）
+        QS(1, -22, 2, 3, '#999');
+        QS(3, -23, 2, 2, '#999');
+        // 水色の目
+        QS(-3, -16, 2, 2, '#3ab4ff');
+        QS(-3, -16, 1, 1, '#bfe8ff');
+        // 前に出した腕
+        QS(-8, -9, 4, 2, '#1c1c24');
+        QS(-10, -10, 2, 3, '#4a4a56');
+      } else if (k === 'hugo') {
+        // 胴体（ピンクのシャツ・青ズボン・白い靴）
+        QS(-3, -9, 7, 5, '#ff8ac0');
+        QS(-3, -4, 6, 3, '#3a5aa0');
+        QS(-4, -1, 4, 1, '#fff');
+        QS(0, -1, 4, 1, '#fff');
+        // 頭と肌
+        QS(-4, -16, 7, 7, sk);
+        QS(-5, -13, 1, 2, sk); // 鼻
+        // 茶髪（上と後ろ）
+        QS(-4, -19, 8, 3, '#6a4020');
+        QS(2, -16, 2, 4, '#6a4020');
+        // 黒縁メガネと白目
+        QS(-5, -16, 5, 5, '#111');
+        QS(-4, -15, 3, 3, '#fff');
+        QS(-4, -14, 1, 1, '#000');
+        QS(0, -15, 3, 1, '#111'); // テンプル
+        // 口
+        QS(-3, -10, 3, 1, '#c06040');
+        // 前に出した腕
+        QS(-7, -8, 4, 2, '#ff8ac0');
+        QS(-9, -9, 2, 3, sk);
+      } else if (k === 'fcat') {
+        const P2 = '#4a1a7a', O = '#ff8a1a';
+        // 右後ろに伸びる尻尾（先がオレンジ）
+        QS(3, -5, 4, 2, P2);
+        QS(6, -8, 2, 4, P2);
+        QS(6, -10, 2, 2, O);
+        // 胴体（紫・お腹と胸の白）
+        QS(-3, -9, 7, 6, P2);
+        QS(-4, -8, 2, 3, '#fff');
+        // 脚
+        QS(-2, -3, 2, 3, P2);
+        QS(1, -3, 2, 3, P2);
+        // 頭とオレンジの耳
+        QS(-4, -17, 8, 8, P2);
+        QS(-3, -20, 3, 3, O);
+        QS(1, -19, 3, 2, O);
+        // 緑の目
+        QS(-3, -14, 2, 2, '#3aff5a');
+        QS(-3, -14, 1, 2, '#000');
+        // 前に出した腕
+        QS(-7, -8, 4, 2, P2);
+        QS(-9, -9, 2, 3, '#fff');
+      } else if (k === 'wick') {
+        // 白いゴースト/炎のような丸みのあるシルエットを前傾させて横向き表現
+        const t = (af >> 3) & 1;
+        WR.forEach((r, n) => {
+          const lean = n < 8 ? -1 : 0; // 上半身を少し左へ傾ける
+          r.forEach(v => QS(v[0] - 6 + lean, n - 17, v[1] - v[0] + 1, 1, '#fff'));
+        });
+        if (t) QS(-2, -18, 2, 1, '#fff');
+        // 左寄りに黒い縦長の目
+        QS(-4, -9, 2, 4, '#000');
+        QS(-1, -10, 2, 4, '#000');
+      } else if (k === 'bull') {
+        // 胴体（緑シャツ・白の縦ライン・黒ズボン・灰色靴）
+        QS(-4, -11, 8, 6, '#2fa04f');
+        QS(-3, -11, 2, 5, '#fff');
+        QS(-3, -5, 6, 4, '#222');
+        QS(-4, -1, 4, 1, '#ddd');
+        QS(0, -1, 4, 1, '#ddd');
+        // 茶色の腕
+        QS(-1, -10, 2, 4, '#8a4a1f');
+        // 帽子（灰色・つば・上の白い飾り）
+        QS(-1, -23, 2, 2, '#eee');
+        QS(-4, -21, 8, 4, '#555');
+        QS(-5, -19, 9, 1, '#333');
+        // 前後に広がるクリーム色の角
+        QS(-7, -19, 3, 2, '#f0e6cc');
+        QS(-7, -21, 2, 2, '#f0e6cc');
+        QS(-8, -21, 1, 1, '#222');
+        QS(4, -19, 2, 2, '#f0e6cc');
+        QS(5, -21, 2, 2, '#f0e6cc');
+        QS(6, -21, 1, 1, '#222');
+        // 茶色の顔・目・左に突き出す灰色の鼻
+        QS(-4, -18, 8, 7, '#8a4a1f');
+        QS(-4, -17, 3, 1, '#222');
+        QS(-3, -16, 2, 1, '#fff');
+        QS(-3, -16, 1, 1, '#000');
+        QS(-6, -14, 4, 3, '#444');
+        QS(-5, -13, 1, 1, '#000');
+        // 前に出した腕
+        QS(-8, -9, 4, 2, '#2fa04f');
+        QS(-10, -10, 2, 3, '#8a4a1f');
+      } else if (k === 'gully') {
+        // 尾羽（右側）
+        QS(4, -8, 3, 3, '#555');
+        // 白い鳥の体と灰色の翼
+        QS(-4, -12, 8, 8, '#fff');
+        QS(-1, -11, 4, 5, '#777');
+        QS(0, -7, 3, 2, '#555');
+        // オレンジの脚
+        QS(-2, -4, 1, 3, '#f6a020');
+        QS(1, -4, 1, 3, '#f6a020');
+        QS(-4, -1, 3, 1, '#f6a020');
+        QS(-1, -1, 3, 1, '#f6a020');
+        // 頭と灰色の頭頂部
+        QS(-3, -19, 6, 7, '#fff');
+        QS(-3, -20, 6, 2, '#8a8a94');
+        QS(-2, -22, 2, 2, '#8a8a94');
+        QS(0, -21, 2, 1, '#8a8a94');
+        // 目
+        QS(-2, -16, 2, 1, '#555');
+        QS(-2, -15, 2, 1, '#222');
+        // 左に長く突き出す黄色いくちばし
+        QS(-7, -15, 4, 2, '#f6b830');
+        QS(-8, -14, 1, 1, '#f6b830');
+        QS(-6, -13, 3, 1, '#e09820');
+        // 前に出した翼（腕）
+        QS(-8, -9, 4, 2, '#fff');
+        QS(-10, -10, 2, 3, '#e2e8f0');
+      } else if (k === 'quantic') {
+        // ピンクの体・濃い灰色の手足
+        QS(-4, -11, 8, 8, '#ff77bb');
+        QS(-4, -11, 8, 2, '#e05a9f');
+        QS(-3, -3, 3, 3, '#3a3a42');
+        QS(1, -3, 3, 3, '#3a3a42');
+        // 胸の白いマークと黄色のバッジ
+        QS(-4, -9, 1, 4, '#fff');
+        QS(-2, -8, 2, 2, '#ffe040');
+        // 灰色の丸みのある頭部
+        QS(-3, -20, 6, 1, '#5a5a68');
+        QS(-4, -19, 8, 8, '#5a5a68');
+        QS(-4, -14, 5, 4, '#8a8a92');
+        // 黄色の大きなゴーグル/目
+        QS(-5, -17, 5, 3, '#ffe040');
+        QS(-4, -16, 2, 1, '#14101e');
+        QS(-2, -12, 1, 1, '#222');
+        QS(-3, -11, 3, 1, '#555');
+        // 前に出した腕
+        QS(-8, -9, 4, 2, '#ff77bb');
+        QS(-10, -10, 2, 3, '#3a3a42');
+      } else if (k === 'billy') {
+        // 胴体（黄色シャツ・蝶ネクタイ・青ズボン・赤靴）
+        QS(-3, -10, 7, 5, '#f2c030');
+        QS(-4, -9, 2, 2, '#e62058'); // 蝶ネクタイ
+        QS(-3, -5, 6, 3, '#2a4ac0');
+        QS(-2, -2, 2, 1, '#d8a060');
+        QS(1, -2, 2, 1, '#d8a060');
+        QS(-4, -1, 3, 1, '#d02020');
+        QS(0, -1, 3, 1, '#d02020');
+        // 頭（肌・黒髪）
+        QS(-4, -16, 7, 6, '#d8a060');
+        QS(-4, -19, 8, 4, '#222');
+        QS(-5, -20, 3, 1, '#222'); // ハネた前髪
+        QS(2, -16, 2, 4, '#222');  // 後ろ髪
+        QS(3, -18, 2, 2, '#222');
+        // 黒縁の白目
+        QS(-4, -15, 4, 3, '#fff');
+        QS(-4, -15, 4, 1, '#222');
+        QS(-4, -14, 2, 2, '#111');
+        // 口
+        QS(-3, -11, 2, 1, '#a06030');
+        // 前に出した腕
+        QS(-7, -8, 4, 2, '#f2c030');
+        QS(-9, -9, 2, 3, '#d8a060');
+      } else if (k === 'smarty') {
+        // 黒いスーツ・ピンクライン・紺ズボン・白靴
+        QS(-3, -10, 7, 5, '#1c1c1c');
+        QS(-4, -8, 5, 1, '#ff6a9a');
+        QS(-3, -5, 6, 3, '#2a2f5a');
+        QS(-4, -1, 3, 1, '#fff');
+        QS(0, -1, 3, 1, '#fff');
+        // 顔（茶色肌）
+        QS(-4, -17, 7, 7, '#c87830');
+        // 黒髪（上と後ろ）
+        QS(-4, -19, 8, 3, '#1a1a1a');
+        QS(1, -17, 3, 8, '#1a1a1a');
+        // 目・眉・口
+        QS(-3, -16, 2, 1, '#1a1a1a');
+        QS(-3, -15, 2, 2, '#fff');
+        QS(-3, -15, 1, 2, '#3a1a10');
+        QS(-3, -12, 2, 1, '#e87a9a');
+        // 前に出した腕
+        QS(-7, -8, 4, 2, '#1c1c1c');
+        QS(-9, -9, 2, 3, '#c87830');
+      } else if (k === 'staaal') {
+        // 濃灰の服・クリームお腹・茶色の腕・紺ズボン・茶靴
+        QS(-4, -11, 8, 6, '#2a2e38');
+        QS(-4, -10, 4, 4, '#f0d8a8');
+        QS(-1, -11, 2, 4, '#7a4a22');
+        QS(-1, -7, 2, 2, '#f0c090');
+        QS(-3, -5, 6, 3, '#222834');
+        QS(-4, -1, 4, 1, '#4a3219');
+        QS(0, -1, 4, 1, '#4a3219');
+        // クリーム色の頭蓋骨/角付きヘッド
+        QS(-4, -22, 2, 4, '#e8dcc0');
+        QS(2, -22, 2, 4, '#e8dcc0');
+        QS(-4, -19, 8, 7, '#e8dcc0');
+        // 黒い目と鼻の穴
+        QS(-4, -17, 2, 2, '#111');
+        QS(-4, -14, 1, 1, '#111');
+        QS(-3, -13, 1, 3, '#d8c8a8');
+        QS(0, -13, 2, 3, '#d8c8a8');
+        // 前に出した腕
+        QS(-8, -9, 4, 2, '#7a4a22');
+        QS(-10, -10, 2, 3, '#f0c090');
+      } else if (k === 'bugo') {
+        const pb = '#fff', rd = '#e03028', sn = '#1a1a1a';
+        // 白い体・胸の赤いハート・赤いズボン
+        QS(-3, -10, 7, 5, pb);
+        QS(-4, -8, 1, 2, rd);
+        QS(-3, -8, 1, 1, rd);
+        QS(-3, -5, 6, 3, rd);
+        QS(-3, -2, 3, 2, pb);
+        QS(1, -2, 3, 2, pb);
+        // 頭と耳
+        QS(-4, -19, 2, 2, pb);
+        QS(1, -19, 2, 2, pb);
+        QS(1, -18, 1, 1, '#d8dee8');
+        QS(-4, -17, 8, 7, pb);
+        // サングラス風の黒い目の周り・鼻
+        QS(-5, -15, 5, 2, sn);
+        QS(-4, -14, 1, 1, pb);
+        QS(-5, -12, 2, 1, sn);
+        QS(-4, -11, 3, 1, sn);
+        // 前に出した腕
+        QS(-7, -8, 4, 2, pb);
+        QS(-9, -9, 2, 3, '#e2e8f0');
+      } else if (k === 'karan') {
+        const dk = '#5a3822', su = '#1e222a', rt = '#d02020';
+        // 黒いスーツ・白襟・赤いネクタイ
+        QS(-3, -10, 7, 6, su);
+        QS(-4, -10, 2, 1, '#fff');
+        QS(-4, -9, 1, 4, rt);
+        QS(-3, -4, 6, 3, su);
+        QS(-4, -1, 3, 1, '#111');
+        QS(0, -1, 3, 1, '#111');
+        // 焦げ茶の肌・黒髪
+        QS(-4, -17, 7, 7, dk);
+        QS(-4, -18, 8, 2, '#1a1412');
+        QS(2, -16, 2, 3, '#1a1412');
+        // 目・口
+        QS(-4, -15, 2, 1, '#111');
+        QS(-3, -14, 1, 1, '#fff');
+        QS(-3, -12, 3, 1, '#3a2010');
+        // 前に出した腕
+        QS(-7, -8, 4, 2, su);
+        QS(-9, -9, 2, 3, dk);
+      } else {
+        // Fat Cat（灰色の猫・黒いベスト・フリル襟・丸みのある体格）
+        const G = '#8a8e96', D = '#1a1c22', C = '#ece8dc';
+        QS(-5, -8, 10, 5, D);
+        QS(-4, -3, 3, 3, D);
+        QS(1, -3, 3, 3, D);
+        QS(-4, -1, 3, 1, G);
+        QS(1, -1, 3, 1, G);
+        QS(-3, -7, 1, 1, '#aaa');
+        QS(-3, -5, 1, 1, '#aaa');
+        QS(4, -8, 1, 4, D);
+        // フリル襟
+        QS(-5, -10, 10, 2, C);
+        QS(-4, -11, 8, 1, C);
+        QS(-5, -9, 1, 1, '#bdb9ad');
+        QS(-2, -9, 1, 1, '#bdb9ad');
+        QS(1, -9, 1, 1, '#bdb9ad');
+        QS(4, -9, 1, 1, '#bdb9ad');
+        // 頭と耳
+        QS(-4, -19, 3, 3, G);
+        QS(1, -19, 3, 3, G);
+        QS(-3, -18, 1, 2, '#5a5e66');
+        QS(2, -18, 1, 2, '#5a5e66');
+        QS(-5, -17, 10, 7, G);
+        // 目・口
+        QS(-4, -15, 2, 1, '#555');
+        QS(-4, -14, 2, 1, '#6aa0e0');
+        QS(-4, -12, 2, 1, '#444');
+        QS(-4, -11, 4, 1, '#b4b8c0');
+        // 前に出した腕
+        QS(-8, -8, 4, 2, D);
+        QS(-10, -9, 2, 3, G);
+      }
+    }
+function dog(){cx0=DX;fy0=GY;bodySide(E[rd-1].k)}
 
 /* ---------- ビーム ---------- */
 const PAL=[['#2468ff','#27a8ff','#8ef6ff'],['#c42a2a','#ff6a2a','#ffc25a']];
@@ -1445,7 +1770,7 @@ function rockets(x1,x2){   // ロケットは1発だけ。先端(x2)が、ぶつ
   R(t+22,BY-7,6,14,'#dc2626');R(t+28,BY-5,4,10,'#ef4444');R(t+22,BY-7,6,2,'#f87171');   // 先端
   R(t,BY-13,8,6,'#dc2626');R(t,BY+7,8,6,'#dc2626');   // 羽
 }
-const exOf=t=>t?Math.round((rd-1)/29*5):(st==='FIN'||st==='WIN'||st==='LOSE'||st==='CLEAR'?fExt:pExt); // ビームの太さ追加量（自分=連打の速さ、敵=ラウンド）
+const exOf=t=>t?Math.round((rd-1)/14*5):(st==='FIN'||st==='WIN'||st==='LOSE'||st==='CLEAR'?fExt:pExt); // ビームの太さ追加量（自分=連打の速さ、敵=ラウンド）
 function bar(x1,x2,t){
   x1=Math.floor(x1);x2=Math.floor(x2);const w=x2-x1;if(w<=0)return;
   if(!t&&act===2){rockets(x1,x2);return}
@@ -1489,10 +1814,10 @@ function hud(){
   R(19,10,202,6,'#000');R(20,11,200,4,e.b[1]);R(20,11,m-20,4,'#2f8bff');R(m-1,9,3,8,'#fff');
 }
 function rank(pk,c){ // pk=1秒間の最大連打数 c=クリアしたラウンド数。総合点=速度点×ラウンド点（0〜100）
-  const S=100*Math.min(1,pk/24)*Math.pow(Math.min(1,c/25),1.5);
+  const S=100*Math.min(1,pk/24)*Math.pow(Math.min(1,c/15),1.5);
   const t=[[5,'WEAKLING','#888'],[10,'BEGINNER','#aaa'],[20,'AVERAGE JOE','#fff'],[32,'FAST FINGERS','#7efff5'],[45,'MASTER','#6bff7a'],[65,'LEGEND','#ffd700'],[95,'SUPERHUMAN','#ff9a3c']];
   for(const r of t)if(S<r[0])return r;
-  return c>=25?[0,'GOD','#ff4a8a']:[0,'SUPERHUMAN','#ff9a3c'];
+  return c>=15?[0,'GOD','#ff4a8a']:[0,'SUPERHUMAN','#ff9a3c'];
 }
 function overlay(){
   const k=performance.now()<lock,pr=k?'WAIT...':'TAP / SPACE TO CONTINUE',pc=k?'#888':'#fff';
@@ -1541,7 +1866,7 @@ function draw(){
   if(st!=='TITLE')hud();
   const fe=(st==='FIN'&&boomed)||st==='WIN'||st==='LOSE'||st==='CLEAR';
   if(st==='FIN'||st==='WIN'||st==='LOSE'||st==='CLEAR')beams();
-  if(st==='BATTLE'||(st==='FIN'&&fp<24)){const e=E[rd-1];aura(CX,AUC[act][0],AUC[act][1],Math.max(.25,pe/6),ASC[act]);aura(DX,e.b[1],e.b[2],.35+.65*(rd-1)/29)}
+  if(st==='BATTLE'||(st==='FIN'&&fp<24)){const e=E[rd-1];aura(CX,AUC[act][0],AUC[act][1],Math.max(.25,pe/6),ASC[act]);aura(DX,e.b[1],e.b[2],.35+.65*(rd-1)/14)}
   if(!(fe&&win==='E'))cat();
   if(!(fe&&win==='P'))dog();
   if(rock){R(5,rock.y-7,9,7,'#57606f');R(7,rock.y-6,5,4,'#2f3542');R(5,rock.y-7,9,1,'#8a93a3')}
