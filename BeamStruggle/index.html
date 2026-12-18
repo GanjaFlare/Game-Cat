@@ -685,6 +685,13 @@ C('HUGO','PINK PUNCH',['#db2777', '#f472b6', '#fce7f3'],'d','hugo'),
 C('GANJA CAT','GANJA BEAM',['#15803d', '#4ade80', '#dcfce7'],'s','cat')
 ];
 
+const POOL=E.slice(0,13);   // ステージ1〜13のキャラ（毎回シャッフル）
+function shuffleEnemies(){   // 新しい挑戦（ステージ1）が始まるたびに呼ぶ。14=Hugo、15=GANJA CATは、そのまま
+  const a=POOL.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}
+  E.splice(0,13,...a);
+}
+
 /* ---------- 背景（最初に1回だけ描いて使い回す） ---------- */
 const bg=document.createElement('canvas');bg.width=W;bg.height=H;
 (()=>{
@@ -704,10 +711,11 @@ const bg=document.createElement('canvas');bg.width=W;bg.height=H;
 
 /* ---------- ゲーム状態 ---------- */
 const DEV=false,MAXR=15;
+const PUSH=r=>.12+(1.0-.12)*Math.pow((r-1)/14,1.7);   // 1フレームあたりの押し返し（ステージ1＝.12、ステージ15＝1.0。序盤はゆるやか、後半ほど急に上がる）
 let fp=0,chg=0,fExt=0,pExt=0,pe=0,peak=0,tw=[],st='TITLE',rd=1,cp=0,cs=0,cf=0,ip=0,af=0,P=[],win=null,fx=0,lock=0,taps=[],stun=0,rock=null,flash=0,boomed=0,best=0;
 try{best=+localStorage.getItem('gcBeamStruggleBest')||0}catch(e){}
 const go=s=>{st=s;if(s==='WIN'||s==='LOSE'||s==='CLEAR')lock=performance.now()+1200;if(s==='LOSE'||s==='CLEAR'){sel=0;try{refreshItemUI()}catch(e){}submitScore()}};   // 死亡・クリアでアイテムは使い切り（再購入が必要）
-function start(n){rd=n;fp=0;chg=0;PAL[1]=E[n-1].b;if(n===1){peak=0;tw=[];sessionToken='';scoreSent=false;requestNewSessionToken()}cp=0;P=[];ip=0;stun=0;rock=null;taps=[];win=null;boomed=0;flash=0;st='INTRO'}
+function start(n){if(n===1)shuffleEnemies();rd=n;fp=0;chg=0;PAL[1]=E[n-1].b;if(n===1){peak=0;tw=[];sessionToken='';scoreSent=false;requestNewSessionToken()}cp=0;P=[];ip=0;stun=0;rock=null;taps=[];win=null;boomed=0;flash=0;st='INTRO'}
 
 const clouds=[];for(let i=0;i<4;i++)clouds.push({x:Math.random()*W,y:15+Math.random()*30,s:.2+Math.random()*.4,w:20+Math.random()*20});
 const COL=['#fff','#7efff5','#ff9a3c','#ffee55','#ff4a4a'];
@@ -1338,12 +1346,12 @@ $('btnMusicToggle').addEventListener('click',function(){
 });
 
 /* ---------- タイトル画面の演出（ネコ vs ゾンビの接戦ループ） ---------- */
-const TW=216,TH=50,tg=$('titleCanvas').getContext('2d'),ZR=E.findIndex(e=>e.k==='pico')+1;
+const TW=216,TH=50,tg=$('titleCanvas').getContext('2d'),ZR=0;
 tg.imageSmoothingEnabled=false;
 function drawTitle(){
   const sg=g,sr=rd,sc=cp;
   g=tg;tg.clearRect(0,0,TW,TH);tg.save();tg.translate(-20,TH-4-GY);
-  rd=ZR;PAL[1]=E[rd-1].b;cp=34*Math.sin(af*.05)+12*Math.sin(af*.17);
+  rd=E.findIndex(e=>e.k==='pico')+1;PAL[1]=E[rd-1].b;cp=34*Math.sin(af*.05)+12*Math.sin(af*.17);
   cat();dog();beams();
   tg.restore();g=sg;rd=sr;cp=sc;
 }
@@ -1358,11 +1366,11 @@ function upd(){
   else if(st==='COUNT'){cf++;
     if(cs===0&&cf>=45){cs=1;cf=0;playCount(true)}else if(cs===1&&cf>=35){st='BATTLE';chg=300}}
   else if(st==='BATTLE'){
-    cp-=DEV?.06:.16+(rd-1)*.04;
+    cp-=DEV?.06:PUSH(rd);
     if(stun>0){stun--;cp-=.6}
     if(rock){rock.y+=rock.v;if(rock.y>=GY){rock.y=GY;if(!rock.done){rock.done=1;playSound('hit');spark(10,GY-3,10)}}}
     cp=Math.max(-70,Math.min(70,cp));
-    if(af%2===0){motes(CX,AUC[act][2],(1+Math.round(pe/2))*ASC[act],ASC[act]);motes(DX,E[rd-1].b[2],1+Math.round((rd-1)/5))}
+    if(af%2===0){motes(CX,AUC[act][2],(1+Math.round(pe/2))*ASC[act],ASC[act]);(E[rd-1].k==='cat'?motes(202,AUC[3][2],4*ASC[3],ASC[3]):motes(DX,E[rd-1].b[2],1+Math.round((rd-1)/5)))}
     if(cp>=70)fin('P');else if(cp<=-70)fin('E'); // 白い棒が端に着いたら、カウント0を待たず即決着
     else if(--chg<=0)fin(cp>0?'P':'E'); // 0になった時点でゲージが中央より右なら勝ち
   }else if(st==='FIN'){
@@ -1756,7 +1764,13 @@ function bodySide(k) {
         QS(-10, -9, 2, 3, G);
       }
     }
-function dog(){cx0=DX;fy0=GY;bodySide(E[rd-1].k)}
+function catEnemy(){   // 最終ステージの敵：主人公と同じ見た目で、Super Saiyan使用時の姿（カツラ・黄色いオーラ）。左右反転して右側に立つ
+  const sa=act,ss=stun;act=3;stun=0;
+  g.save();g.translate(230,0);g.scale(-1,1);   // 左右反転（x → 230 - x）。手の先が、敵のビームの出る位置に来る
+  catBody();
+  g.restore();act=sa;stun=ss;
+}
+function dog(){cx0=DX;fy0=GY;const k=E[rd-1].k;if(k==='cat')catEnemy();else bodySide(k)}
 
 /* ---------- ビーム ---------- */
 const PAL=[['#2468ff','#27a8ff','#8ef6ff'],['#c42a2a','#ff6a2a','#ffc25a']];
@@ -1808,10 +1822,19 @@ function beams(){
 /* ---------- 画面 ---------- */
 function hud(){
   const e=E[rd-1];
-  if(DEV)T('DEV R'+rd+'/'+MAXR,4,3,'#ff6a6a',1,'l');
+  T('GANJA CAT',4,3,'#87CEEB',1,'l');   // 左上：自分の名前（右上は、敵の名前）
   T(e.n,236,3,e.b[1],1,'r');
+  if(DEV)T('DEV R'+rd+'/'+MAXR,70,3,'#ff6a6a',1,'l');
   const m=20+((Math.max(-70,Math.min(70,cp))+70)/140*200|0);
   R(19,10,202,6,'#000');R(20,11,200,4,e.b[1]);R(20,11,m-20,4,'#2f8bff');R(m-1,9,3,8,'#fff');
+  // 🏅 進捗のメダル：クリアしたステージ＝金色の●／まだのステージ＝空の○（いまのステージも○）
+  const done=rd-1+((st==='WIN'||st==='CLEAR')?1:0);
+  for(let i=0;i<MAXR;i++){
+    const cx=Math.round(120-(MAXR-1)*5.5+i*11),cy=24;   // 間隔11px、ゲージの中央にそろえる
+    disc(g,cx,cy,4,'#1a0f3a');
+    if(i<done){disc(g,cx,cy,3,'#ffd700');R(cx-1,cy-2,2,1,'#fff6b0');R(cx+1,cy+1,1,1,'#b8860b')}
+    else{disc(g,cx,cy,3,'#64748b');disc(g,cx,cy,2,'#0f172a')}
+  }
 }
 function rank(pk,c){ // pk=1秒間の最大連打数 c=クリアしたラウンド数。総合点=速度点×ラウンド点（0〜100）
   const S=100*Math.min(1,pk/24)*Math.pow(Math.min(1,c/15),1.5);
@@ -1866,7 +1889,7 @@ function draw(){
   if(st!=='TITLE')hud();
   const fe=(st==='FIN'&&boomed)||st==='WIN'||st==='LOSE'||st==='CLEAR';
   if(st==='FIN'||st==='WIN'||st==='LOSE'||st==='CLEAR')beams();
-  if(st==='BATTLE'||(st==='FIN'&&fp<24)){const e=E[rd-1];aura(CX,AUC[act][0],AUC[act][1],Math.max(.25,pe/6),ASC[act]);aura(DX,e.b[1],e.b[2],.35+.65*(rd-1)/14)}
+  if(st==='BATTLE'||(st==='FIN'&&fp<24)){const e=E[rd-1];aura(CX,AUC[act][0],AUC[act][1],Math.max(.25,pe/6),ASC[act]);(e.k==='cat'?aura(202,AUC[3][0],AUC[3][1],1,ASC[3]):aura(DX,e.b[1],e.b[2],.35+.65*(rd-1)/14))}
   if(!(fe&&win==='E'))cat();
   if(!(fe&&win==='P'))dog();
   if(rock){R(5,rock.y-7,9,7,'#57606f');R(7,rock.y-6,5,4,'#2f3542');R(5,rock.y-7,9,1,'#8a93a3')}
