@@ -16,6 +16,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#0f172a">
+  <!-- 🐦 Xなどに貼ったときのプレビュー（ogp.png をルートに置く。1200x630推奨） -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GAME CAT">
+  <meta property="og:title" content="GAME CAT">
+  <meta property="og:description" content="Addictive games, all in one place. Aim for the top of the leaderboard!">
+  <meta property="og:url" content="https://ganjaflare.github.io/Game-Cat/">
+  <meta property="og:image" content="https://ganjaflare.github.io/Game-Cat/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GAME CAT">
+  <meta name="twitter:description" content="Addictive games, all in one place. Aim for the top of the leaderboard!">
+  <meta name="twitter:image" content="https://ganjaflare.github.io/Game-Cat/ogp.png">
   <script>
     // 🙈 音声の案内画面とオープニングの間は、下にあるゲーム選択画面を隠す（画面の端から、わずかにはみ出して見えるのを防ぐ）
     (function() {
@@ -178,6 +189,9 @@
     .cart-soon span { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 3px; background: linear-gradient(135deg, #ffffff 0%, #34d399 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; opacity: 0.8; }
     /* 🔗 関連プロジェクトのリンク一覧（ゲームと間違えないよう、細いフレームと小さなアイコンだけ） */
     #setupOverlay { box-sizing: border-box; padding-bottom: 12%; }
+    /* 𝕏 シェアボタン（ゲーム選択画面の右上） */
+    .x-share { position: absolute; top: 10px; right: 10px; z-index: 5; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid #34d399; border-radius: 50%; background: #0f172a; color: #a7f3d0; box-shadow: 0 0 8px rgba(52, 211, 153, 0.45); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .x-share:active { transform: scale(0.94); filter: brightness(1.2); }
     .more-box { position: absolute; left: 6%; bottom: 34px; width: 88%; box-sizing: border-box; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
     .neon-btn { position: relative; display: block; width: 66%; padding: 2px; border-radius: 999px; text-decoration: none; text-align: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
       background: linear-gradient(135deg, #ffffff 0%, #34d399 100%);
@@ -307,6 +321,7 @@
         </div>
 
         <div id="setupOverlay" class="overlay">
+          <a class="x-share" href="https://twitter.com/intent/tweet?text=GAME%20CAT%20is%20packed%20with%20addictive%20games%21%20Aim%20for%20the%20top%20of%20the%20leaderboard%20%F0%9F%8F%86%0Ahttps%3A%2F%2Fganjaflare.github.io%2FGame-Cat%2F%0A%24FLR%20%24GANJA%20%23FlareNetwork" target="_blank" rel="noopener noreferrer" aria-label="Share on X"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
           <h1 class="title-glow" style="font-size: 30px; margin-bottom: 14px;">SELECT GAME</h1>
           <div class="sel-marker"></div>
           <div id="carousel" class="carousel">
