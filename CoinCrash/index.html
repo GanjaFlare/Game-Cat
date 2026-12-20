@@ -1555,13 +1555,24 @@
       if (isPaused) { lastTs = null; pauseFrame = ctx.getImageData(0, 0, 240, 160); drawPauseScreen(); }
       else { lastTs = null; }
     }
-    function drawReadyScreen() {   // 課金したあとの「タップ待ち」画面
+    function drawReadyScreen() {   // 課金したあとの「タップ待ち」画面：7色のコインが並んで回る／ネコが足踏み／買ったアイテムを表示
       ctx.fillStyle = bgColor(); ctx.fillRect(0, 0, 240, 160);
-      ctx.drawImage(sprCoin[0], 20, 118, T, T); ctx.drawImage(sprCoin[3], 60, 126, T, T); ctx.drawImage(sprCoin[6], 130, 120, T, T); ctx.drawImage(sprJoker, 166, 128, T, T);
       ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, 240, 160);
-      shadowTxt("PAYMENT COMPLETE!", 120, 50, 12, "#6ee7b7", "center");
-      shadowTxt("READY?", 120, 86, 32, "#ffd700", "center");
-      if (Math.floor(readyFrame / 30) % 2 === 0) shadowTxt("TAP THE SCREEN TO START", 120, 112, 9, "#ffffff", "center");
+      shadowTxt("PAYMENT COMPLETE!", 120, 36, 12, "#6ee7b7", "center");
+      shadowTxt("READY?", 120, 76, 32, "#ffd700", "center");
+      ctx.imageSmoothingEnabled = true;
+      for (let i = 0; i < 7; i++) {   // タイトル画面と同じ、7色のコイン（くるくる回る）
+        const k = Math.cos(readyFrame * 0.07 + i * 0.55), w = Math.max(3, Math.round(Math.abs(k) * 22));
+        ctx.drawImage(sprCoin[i], 34 + i * 25 + (22 - w) / 2, 88, w, 22);
+      }
+      if (Math.floor(readyFrame / 30) % 2 === 0) shadowTxt("TAP THE SCREEN TO START", 120, 130, 9, "#ffffff", "center");
+      drawHudCat(2, 145, readyFrame);   // 左下：足踏みするネコ
+      const owned = [["imgRandom", itemRandom], ["imgTime", itemTime], ["imgDrink", itemDrink]].filter(function(x) { return x[1]; });
+      owned.forEach(function(x, i) {   // 買ったアイテム（真ん中の下）
+        const bx = 120 - owned.length * 13 + i * 26 + 3, by = 137, cv = document.getElementById(x[0]);
+        ctx.fillStyle = "#2b3320"; ctx.fillRect(bx, by, 20, 20); ctx.strokeStyle = "#ffd700"; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, 19, 19);
+        try { if (cv) ctx.drawImage(cv, bx + 1, by + 1, 18, 18); } catch (e) {}
+      });
       ctx.textAlign = "left";
       drawZoomButton();   // 始める前に、ZOOMを押せる
     }
