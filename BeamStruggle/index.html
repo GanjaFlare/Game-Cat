@@ -840,14 +840,14 @@ function submitScore(){   // ゲームオーバー／全クリア／途中でや
   if(scoreSent||!(peak>0))return;
   scoreSent=true;
   const id=playerIdentity();   // ウォレット＝アドレス／Xアカ＝@名前／どちらも無ければゲスト
-  if(id==='Guest'){setStatus('Guest play: score not recorded',4000);return}   // ゲストはランキングに記録しない
-  setStatus('Saving score...');
+  // ゲスト（ウォレットもXアカも無い）も、「プレイした人がいる」ことが分かるよう、シートに「Guest」で記録する（ランキングには載らない）
+  if(id!=='Guest')setStatus('Saving score...');
   sendScore(id,peak,0);
 }
 function sendScore(id,sc,tries){
   if(!sessionToken&&tries<50){setTimeout(function(){sendScore(id,sc,tries+1)},100);return}   // トークンが届くのを最大5秒待つ
   callGasApi('submitScoreFromGame',{playerId:id,twitterId:id,score:sc,mode:'NORMAL',sessionToken:sessionToken}).then(function(r){
-    if(r&&r.status==='success'){setStatus('Score saved!',4000);if(ov.style.display!=='none')loadTitleBoard()}
+    if(r&&r.status==='success'){if(id!=='Guest')setStatus('Score saved!',4000);else setStatus('Guest play recorded (not ranked)',4000);if(ov.style.display!=='none')loadTitleBoard()}
     else setStatus('Save failed',4000);
   }).catch(function(){setStatus('Save failed',4000)});
 }
