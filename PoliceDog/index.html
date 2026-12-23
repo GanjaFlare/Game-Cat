@@ -962,7 +962,7 @@
       run.spring = itemSpring; run.clover = itemClover; run.robo = itemRobo;   // アイテムは使い切り：このプレイ限り
       itemSpring = itemClover = itemRobo = false; try { refreshItemUI(); } catch (e) {}
       confirmTitle = false; clearRetryMode();
-      sessionToken = ""; isSaving = false; saveFailed = false; if (playMode() !== "guest") requestNewSessionToken();   // ランキング用：プレイ開始のたびに新しいトークンを発行（ゲストは不要）
+      sessionToken = ""; isSaving = false; saveFailed = false; requestNewSessionToken();   // ランキング用：プレイ開始のたびに新しいトークンを発行（ゲストも、プレイ人数の記録のために送る）
       cat.hpMax = run.robo ? LIFE_MAX * 2 : LIFE_MAX; cat.hp = cat.hpMax; cat.healQ = 0; cat.dead = false; cat.y = CAT_REST; cat.vy = 0; cat.jumpBuf = 0; cat.hitFlash = 0; cat.gauge = 0; cat.charge = 0; cat.laserT = 0; cat.glint = 0; cat.nitro = 0; cat.pop = 0; cat.powerFlash = 0;
       deathMode = false; dog.healQ = 0; dog.spirit = false; dog.angry = false;
       dog.x = 270; dog.hp = LIFE_MAX; dog.hits = 0; dog.flash = 0; dog.muzzle = 0; dog.mouth = false; dog.walking = false; dog.healT = 0; dog.hurtT = 0; dog.gone = false;
@@ -1705,8 +1705,7 @@
       }).catch(function() { if (attemptsLeft > 1) setTimeout(function() { requestNewSessionToken(attemptsLeft - 1); }, 500); });
     }
     function beginSave() {
-      gameOverAt = Date.now();   // ゲームオーバー／クリアで、生き残った秒数を送る（ゲストは記録しない）
-      if (playMode() === "guest") { isSaving = false; saveFailed = false; return; }
+      gameOverAt = Date.now();   // ゲームオーバー／クリアで、生き残った秒数を送る（ゲストも「Guest」として送る。ランキングには載らない）
       isSaving = true; saveFailed = false;
       sendScoreToGAS(playerIdentity(), Math.floor(stats.time));
     }
@@ -1721,7 +1720,7 @@
         isSaving = false;
       }).catch(function() { clearTimeout(safetyTimer); saveFailed = true; isSaving = false; });
     }
-    function playerIdentity() { const m = playMode(); return m === "wallet" ? walletAddress.toLowerCase() : (m === "x" ? "@" + xId() : "Guest"); }   // ウォレット＝小文字アドレス／Xアカ＝@付き／ゲスト＝記録しない
+    function playerIdentity() { const m = playMode(); return m === "wallet" ? walletAddress.toLowerCase() : (m === "x" ? "@" + xId() : "Guest"); }   // ウォレット＝小文字アドレス／Xアカ＝@付き／ゲスト＝「Guest」（シートには記録するが、ランキングには載らない）
 
     // ================= 🛒 アイテム（バネ／クローバー／ロボ） =================
     function drawItemSpring(cv) {   // 水色のバネ（ドット絵）
