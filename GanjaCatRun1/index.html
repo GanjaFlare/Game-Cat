@@ -603,6 +603,14 @@
     function xId() { const el = document.getElementById("xInput"); return el ? cleanX(el.value) : ""; }
     function playMode() { return walletAddress ? "wallet" : (xId() ? "x" : "guest"); }
     function playerIdentity() { const m = playMode(); return m === "wallet" ? walletAddress.toLowerCase() : (m === "x" ? "@" + xId() : "Guest"); }
+    // 👤 ゲストのプレイを、遊ばれているかの確認用にスプレッドシートへ記録する（ランキングには載せない）
+    //    画面は待たせず裏で送る。クリア後の報酬受け取りに影響しないよう、専用のトークンを取って使う
+    function recordGuestPlay(sc, mode, playTime) {
+      callGasApi("startSession").then(function(data) {
+        if (!data || !data.token) return;
+        return callGasApi("submitScoreFromGame", { twitterId: "Guest", score: sc, mode: mode, walletAddress: "", sessionToken: data.token, playTime: playTime });
+      }).catch(function(err) { console.warn("guest record failed:", err); });
+    }
     function updateRewardUI() {   // クリア画面：ウォレット／Xアカ／ゲストで表示を切り替える
       const a = document.getElementById("rewardWalletAddr"), b = document.getElementById("btnClaim"), w = document.getElementById("rewardInputWrap");
       const m = playMode();
@@ -845,9 +853,10 @@
       // 👤 ゲスト（Guest）はランキングに載せない（過去の記録が残っていても表示しない）
       const d = lbData[lbTab] ? lbData[lbTab].filter(function(r) { return !/^guest$/i.test(String(r[0]).trim().replace(/^\d+(st|nd|rd|th)\b[\s:.\-]*/i, "").replace(/^@/, "")); }) : lbData[lbTab];
       if (!d || !d.length) { const e = document.createElement("div"); e.className = "lb-empty"; e.textContent = d ? "No data yet" : "Loading..."; box.appendChild(e); return; }
-      d.slice(0, 10).forEach(function(r) {
+      const ranks = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+      d.slice(0, 10).forEach(function(r, i) {
         const row = document.createElement("div"); row.className = "lb-row";
-        const l = document.createElement("span"); l.textContent = lbName(r[0]);
+        const l = document.createElement("span"); l.textContent = lbName(String(r[0]).replace(/^\d+(st|nd|rd|th)(?=:)/i, ranks[i]));
         const v = document.createElement("span"); v.className = "v"; v.textContent = r[1] + (r[2] ? " (" + r[2] + ")" : "");
         row.appendChild(l); row.appendChild(v); box.appendChild(row);
       });
@@ -2294,6 +2303,7 @@
         if (rewardOverlay) {
           rewardOverlay.style.display = "flex";
           try { updateRewardUI(); } catch (e) {}
+          if (playerIdentity() === "Guest") recordGuestPlay(score, gameMode, activePlayTime);   // クリアしたゲストも記録
           return; 
         }
       }
@@ -2320,12 +2330,13 @@
         }
       } catch (err) {}
 
-      // 👤 ゲスト（ウォレットもXアカも無し）は、スコアを記録しない
+      // 👤 ゲスト（ウォレットもXアカも無し）は、Guestとして記録だけする（ランキング対象外）
       if (playerIdentity() === "Guest") {
+        recordGuestPlay(score, gameMode, activePlayTime);
         isSaving = false;
         ctx.textAlign = "center";
         ctx.font = "bold 8px 'Courier New'"; ctx.fillStyle = "#fbbf24";
-        ctx.fillText("GUEST: SCORE NOT RECORDED", 120, 109);
+        ctx.fillText("GUEST: NOT RANKED", 120, 109);
         ctx.font = "bold 10px 'Courier New'"; ctx.fillStyle = "#ccc";
         ctx.fillText("A / SPACE : REPLAY", 120, 123);
         ctx.fillText("SELECT    : MODE MENU", 120, 137);
