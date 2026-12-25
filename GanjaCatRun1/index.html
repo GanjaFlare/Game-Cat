@@ -1806,11 +1806,7 @@
       ctx.font = "bold 9px 'Courier New'";
       ctx.fillText("START : RESUME", 120, 100);
       ctx.fillText("SELECT : BACK TO TITLE", 120, 114);
-      if (lsTouch()) {   // 全画面の切り替えボタン（指で操作する端末だけ）
-        ctx.fillStyle = "#0f172a"; ctx.fillRect(60, 126, 120, 22);
-        ctx.fillStyle = "#34d399"; ctx.fillRect(60, 126, 120, 2); ctx.fillRect(60, 146, 120, 2); ctx.fillRect(60, 126, 2, 22); ctx.fillRect(178, 126, 2, 22);
-        ctx.fillStyle = "#fff"; ctx.fillText(lsBig ? "PORTRAIT" : "FULL SCREEN", 120, 140);
-      }
+      if (lsTouch()) drawFullscreenIcon(212, 24, lsBig);   // 右上の全画面切り替え（指で操作する端末だけ）
       if (confirmTitle) {
         ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(0, 0, 240, 160);
         ctx.fillStyle = "#0f172a"; ctx.fillRect(30, 48, 180, 66);
@@ -1821,6 +1817,15 @@
         ctx.fillStyle = "#fca5a5"; ctx.fillText("B : NO", 162, 100);
       }
       ctx.textAlign = "left";
+    }
+
+    // 全画面アイコン（22x22のドット絵）。shrink=true は「元に戻す」の内向き矢印
+    function drawFullscreenIcon(ox, oy, shrink) {
+      ctx.fillStyle = "#fff";
+      const box = function(x, y, w, h) { ctx.fillRect(ox + x, oy + y, w, h); };
+      box(2, 0, 18, 2); box(2, 20, 18, 2); box(0, 2, 2, 18); box(20, 2, 2, 18); box(1, 1, 2, 2); box(19, 1, 2, 2); box(1, 19, 2, 2); box(19, 19, 2, 2);
+      const arrow = shrink ? [[12,8,6,2],[12,4,2,6],[13,7,2,2],[14,6,2,2],[15,5,2,2],[16,4,2,2]] : [[11,4,7,2],[16,4,2,7],[15,5,2,2],[14,6,2,2],[13,7,2,2],[12,8,2,2]];
+      arrow.forEach(function(r) { box(r[0], r[1], r[2], r[3]); box(22 - r[0] - r[2], 22 - r[1] - r[3], r[2], r[3]); });   // 右上と左下の2本
     }
 
     function answerTitleConfirm(yes) {
@@ -2615,7 +2620,7 @@
       const turned = document.body.classList.contains("ls-rot");
       const x = turned ? (pt.clientY - r.top) / r.height * 240 : (pt.clientX - r.left) / r.width * 240;
       const y = turned ? (r.right - pt.clientX) / r.width * 160 : (pt.clientY - r.top) / r.height * 160;
-      return x >= 52 && x <= 188 && y >= 120 && y <= 156;
+      return x >= 200 && x <= 240 && y >= 16 && y <= 56;   // 右上のアイコン（押しやすいように少し広め）
     }
     function updateLandscape() {
       const b = document.body, w = window.innerWidth, h = window.innerHeight, land = w > h;
