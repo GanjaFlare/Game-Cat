@@ -192,6 +192,23 @@
       -webkit-text-fill-color: transparent;
       text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
     }
+    /* 📱 スマホ横向き：ゲーム画面を拡大（指で操作する端末だけ。PCは変わらない） */
+    .ls-hint, #lsSelect, #lsStart, #lsRotate { display: none; }
+    @media (pointer: coarse) { .ls-hint { display: block; flex-shrink: 0; margin: 0 0 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 700; color: #94a3b8; } }
+    body.ls .game-wrapper { width: 100%; height: 100%; top: 0; left: 0; transform: none !important; }
+    body.ls .gameboy-body { display: flex; justify-content: center; align-items: center; background: #0f172a; box-shadow: none; border-radius: 0; touch-action: none; }
+    body.ls .gameboy-body > :not(.gb-screen-border) { display: none !important; }
+    body.ls .gb-screen-border { width: auto; height: auto; margin: 0; padding: 0; background: none; border: 0; }
+    body.ls #gameCanvas { width: min(calc(100vw - 144px), 150vh); width: min(calc(100vw - 144px), 150dvh); height: auto; border: 0; }
+    body.ls #lsSelect, body.ls #lsStart { display: flex; position: fixed; bottom: 18%; width: 64px; height: 64px; padding: 0; flex-direction: column; justify-content: center; align-items: center; gap: 8px; background: transparent; border: 0; color: #94a3b8; font: bold 11px 'Courier New', monospace; touch-action: none; z-index: 400; }
+    body.ls #lsSelect { left: max(4px, env(safe-area-inset-left)); }
+    body.ls #lsStart { right: max(4px, env(safe-area-inset-right)); }
+    #lsSelect::before, #lsStart::before { content: ''; width: 45px; height: 12px; border-radius: 6px; background: #7b7b77; box-shadow: 0 3px 0 #444; }
+    body.ls.ls-rotate #lsRotate { display: flex; position: fixed; inset: 0; z-index: 500; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: #0f172a; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; text-align: center; }
+    #lsRotate svg { width: 120px; height: 120px; }
+    #lsRotate .ls-phone { transform-origin: 60px 60px; animation: lsTurn 2.4s ease-in-out infinite; }
+    @keyframes lsTurn { 0%, 20% { transform: rotate(-90deg); } 70%, 100% { transform: rotate(0deg); } }
+    @media (prefers-reduced-motion: reduce) { #lsRotate .ls-phone { animation: none; } }
   </style>
 </head>
 <body>
@@ -250,6 +267,7 @@
           <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:0;">
             <h1 class="title-glow" style="font-size: 26px; margin-bottom: 5px; white-space: nowrap;">GANJA CAT RUN</h1>
           </div>
+          <div class="ls-hint">📱↻ 横向きで拡大できます</div>
           <canvas id="titleWalkCanvas" width="200" height="50" style="image-rendering: pixelated; margin: 2px 0 4px;"></canvas>
           <div class="mode-buttons">
             <button id="btnNormal" class="start-btn normal-btn">NORMAL MODE (+1)</button>
@@ -301,6 +319,22 @@
 
       </div>
     </div>
+  </div>
+
+  <button id="lsSelect" type="button">SELECT</button>
+  <button id="lsStart" type="button">START</button>
+  <div id="lsRotate">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <g class="ls-phone">
+        <rect x="39" y="22" width="42" height="76" rx="8" fill="none" stroke="#34d399" stroke-width="5"/>
+        <rect x="47" y="34" width="26" height="46" fill="#8b956d"/>
+        <circle cx="60" cy="89" r="3.5" fill="#34d399"/>
+      </g>
+      <path d="M88 20 Q108 30 108 54" fill="none" stroke="#ffd700" stroke-width="5" stroke-linecap="round"/>
+      <path d="M99 49 L108 63 L117 49 Z" fill="#ffd700"/>
+    </svg>
+    <div style="font-size:20px;">縦向きにしてね</div>
+    <div style="font-size:12px;color:#94a3b8;">Please turn your phone upright</div>
   </div>
 
   <script>
@@ -2569,6 +2603,44 @@
       e.preventDefault(); 
       handleCanvasInteraction(e);
     }, { passive: false });
+    // 📱 スマホ横向きの拡大表示
+    //    タイトル・クリア報酬・人間チェックは「縦向きにしてね」を表示する
+    const lsQuery = window.matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 600px)");
+    function isShown(id) { const el = document.getElementById(id); return !!el && el.style.display !== "none"; }
+    function updateLandscape() {
+      const ae = document.activeElement;
+      // 文字入力中はキーボードで画面が横長に判定されることがあるので、切り替えない
+      if (ae && ae.tagName === "INPUT" && !document.body.classList.contains("ls")) return;
+      const on = lsQuery.matches, was = document.body.classList.contains("ls");
+      if (on !== was) {
+        document.body.classList.toggle("ls", on);
+        if (on && ae && ae.blur) ae.blur();
+        // プレイ中に向きを変えたら、一時停止する（STARTで再開）
+        if (isPlaying && !isPaused && !gameOver && !isReviving && !humanChecking) togglePause();
+        resizeGame();
+      }
+      document.body.classList.toggle("ls-rotate", on && (humanChecking || isShown("setupOverlay") || isShown("rewardOverlay")));
+      // タイトルに戻る確認中は、左右のボタンが B(NO)／A(YES) になる
+      const l = document.getElementById("lsSelect"), r = document.getElementById("lsStart");
+      const lt = confirmTitle ? "B: NO" : "SELECT", rt = confirmTitle ? "A: YES" : "START";
+      if (l.textContent !== lt) l.textContent = lt;
+      if (r.textContent !== rt) r.textContent = rt;
+    }
+    function lsPress(id, fn) {
+      const el = document.getElementById(id);
+      el.addEventListener("touchstart", function(e) { e.preventDefault(); e.stopPropagation(); fn(); updateLandscape(); }, { passive: false });
+      el.addEventListener("mousedown", function(e) { e.preventDefault(); fn(); updateLandscape(); });
+    }
+    lsPress("lsSelect", function() { if (confirmTitle) answerTitleConfirm(false); else showLeaderboardScreen(); });
+    lsPress("lsStart", function() { if (confirmTitle) answerTitleConfirm(true); else togglePause(); });
+    // ゲーム画面の外側（左右の余白）をタップしてもジャンプ
+    document.querySelector(".gameboy-body").addEventListener("touchstart", function(e) {
+      if (!document.body.classList.contains("ls") || e.target === canvas) return;
+      e.preventDefault();
+      handleCanvasInteraction(e);
+    }, { passive: false });
+    window.addEventListener("resize", updateLandscape);
+    setInterval(updateLandscape, 200);
   </script>
 </body>
 </html>
