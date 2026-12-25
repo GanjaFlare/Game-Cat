@@ -192,28 +192,29 @@
       -webkit-text-fill-color: transparent;
       text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
     }
-    /* 📱 スマホ横向き：ゲーム画面を拡大（指で操作する端末だけ。PCは変わらない） */
+    /* 📱 全画面（横向き）：ポーズ画面のボタンで切り替える（指で操作する端末だけ。PCには出ない） */
     .ls-btn, #lsRotate { display: none; }
+    body.ls { position: fixed; top: 0; left: 0; width: var(--W); height: var(--H); }
+    body.ls.ls-rot { left: var(--H); transform-origin: 0 0; transform: rotate(90deg); }   /* 縦固定のブラウザは、画面を90度回して表示 */
     body.ls .game-wrapper { width: 100%; height: 100%; top: 0; left: 0; transform: none !important; }
     body.ls .gameboy-body { display: flex; justify-content: center; align-items: center; background: #0f172a; box-shadow: none; border-radius: 0; touch-action: none; }
     body.ls .gameboy-body > :not(.gb-screen-border) { display: none !important; }
     body.ls .gb-screen-border { width: auto; height: auto; margin: 0; padding: 0; background: none; border: 0; }
-    body.ls #gameCanvas { width: min(calc(100vw - 144px), 150vh); width: min(calc(100vw - 144px), 150dvh); height: auto; border: 0; }
-    /* 透けるボタン：十字キーとA・Bは左右の余白、START・SELECTは下の地面の上（岩の通り道には重ねない） */
-    body.ls .ls-btn { display: flex; position: fixed; justify-content: center; align-items: center; padding: 0; border: 0; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.5); font-family: -apple-system, Helvetica, Arial, sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; z-index: 400; }
-    body.ls .ls-btn:active { background: rgba(255,255,255,0.3); }
-    body.ls #lsDpad { left: max(1vh, env(safe-area-inset-left)); bottom: 9vh; width: 28vh; height: 28vh; clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%); }
-    body.ls #lsA, body.ls #lsB { width: 23vh; height: 23vh; border-radius: 50%; font-size: 12vh; }
-    body.ls #lsA { right: max(1vh, env(safe-area-inset-right)); bottom: 27vh; }
-    body.ls #lsB { right: max(5vh, env(safe-area-inset-right)); bottom: 3vh; }
-    body.ls #lsStart, body.ls #lsSelect { bottom: 2vh; width: 30vh; height: 11vh; border-radius: 2.5vh; font-size: 7vh; }
-    body.ls #lsSelect { right: calc(50% + 2vh); }
-    body.ls #lsStart { left: calc(50% + 2vh); }
-    body.ls.ls-rotate #lsRotate { display: flex; position: fixed; inset: 0; z-index: 500; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: #0f172a; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; text-align: center; }
-    #lsRotate svg { width: 120px; height: 120px; }
-    #lsRotate .ls-phone { transform-origin: 60px 60px; animation: lsTurn 2.4s ease-in-out infinite; }
-    @keyframes lsTurn { 0%, 20% { transform: rotate(-90deg); } 70%, 100% { transform: rotate(0deg); } }
-    @media (prefers-reduced-motion: reduce) { #lsRotate .ls-phone { animation: none; } }
+    body.ls #gameCanvas { width: min(calc(var(--W) - 144px), calc(var(--H) * 1.5)); height: auto; border: 0; }
+    /* 透けるドット絵ボタン */
+    body.ls .ls-btn { display: block; position: fixed; padding: 0; border: 0; background: none; opacity: 0.6; touch-action: none; -webkit-tap-highlight-color: transparent; z-index: 400; }
+    body.ls .ls-btn:active { opacity: 1; }
+    .ls-btn canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+    body.ls #lsDpad { left: calc(var(--H) * 0.01); bottom: calc(var(--H) * 0.09); width: calc(var(--H) * 0.28); height: calc(var(--H) * 0.28); }
+    body.ls #lsA, body.ls #lsB { width: calc(var(--H) * 0.23); height: calc(var(--H) * 0.23); }
+    body.ls #lsA { right: calc(var(--H) * 0.01); bottom: calc(var(--H) * 0.27); }
+    body.ls #lsB { right: calc(var(--H) * 0.05); bottom: calc(var(--H) * 0.03); }
+    body.ls #lsStart, body.ls #lsSelect { bottom: calc(var(--H) * 0.02); width: calc(var(--H) * 0.30); height: calc(var(--H) * 0.1125); }
+    body.ls #lsSelect { right: calc(50% + var(--H) * 0.02); }
+    body.ls #lsStart { left: calc(50% + var(--H) * 0.02); }
+    body.ls-rotate #lsRotate { display: flex; position: fixed; inset: 0; z-index: 500; justify-content: center; align-items: center; background: #0f172a; }
+    #lsRotate canvas { width: 300px; max-width: 85%; image-rendering: pixelated; }
+    body.ls-turned #lsRotate canvas { transform: rotate(90deg); }
   </style>
 </head>
 <body>
@@ -330,18 +331,7 @@
   <button id="lsA" class="ls-btn" type="button">A</button>
   <button id="lsStart" class="ls-btn" type="button">START</button>
   <button id="lsSelect" class="ls-btn" type="button">SELECT</button>
-  <div id="lsRotate">
-    <svg viewBox="0 0 120 120" aria-hidden="true">
-      <g class="ls-phone">
-        <rect x="39" y="22" width="42" height="76" rx="8" fill="none" stroke="#34d399" stroke-width="5"/>
-        <rect x="47" y="34" width="26" height="46" fill="#8b956d"/>
-        <circle cx="60" cy="89" r="3.5" fill="#34d399"/>
-      </g>
-      <path d="M88 20 Q108 30 108 54" fill="none" stroke="#ffd700" stroke-width="5" stroke-linecap="round"/>
-      <path d="M99 49 L108 63 L117 49 Z" fill="#ffd700"/>
-    </svg>
-    <div style="font-size:18px;">Please turn your phone upright</div>
-  </div>
+  <div id="lsRotate"><canvas id="lsRotateArt" width="120" height="80" role="img" aria-label="Turn your phone upright"></canvas></div>
 
   <script>
     window.addEventListener('error', function(e) {
@@ -1816,6 +1806,11 @@
       ctx.font = "bold 9px 'Courier New'";
       ctx.fillText("START : RESUME", 120, 100);
       ctx.fillText("SELECT : BACK TO TITLE", 120, 114);
+      if (lsTouch()) {   // 全画面の切り替えボタン（指で操作する端末だけ）
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(60, 126, 120, 22);
+        ctx.fillStyle = "#34d399"; ctx.fillRect(60, 126, 120, 2); ctx.fillRect(60, 146, 120, 2); ctx.fillRect(60, 126, 2, 22); ctx.fillRect(178, 126, 2, 22);
+        ctx.fillStyle = "#fff"; ctx.fillText(lsBig ? "PORTRAIT" : "FULL SCREEN", 120, 140);
+      }
       if (confirmTitle) {
         ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(0, 0, 240, 160);
         ctx.fillStyle = "#0f172a"; ctx.fillRect(30, 48, 180, 66);
@@ -2587,6 +2582,7 @@
 
     function handleCanvasInteraction(e) {
         if (isReviving || confirmTitle) return; 
+        if (isPaused && lsTouch()) { if (lsPauseButtonHit(e)) lsToggleBig(); return; }
         if (showLeaderboard) {
             const rect = canvas.getBoundingClientRect();
             let clientX = e.clientX;
@@ -2609,24 +2605,84 @@
       e.preventDefault(); 
       handleCanvasInteraction(e);
     }, { passive: false });
-    // 📱 スマホ横向きの拡大表示
-    //    タイトル・クリア報酬・人間チェックは「縦向きにしてね」を表示する
-    const lsQuery = window.matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 600px)");
+    // 📱 全画面（横向き）の表示
+    let lsBig = false, lsLand = null, lsTurnedUntil = 0;
+    function lsTouch() { return window.matchMedia("(pointer: coarse)").matches; }
     function isShown(id) { const el = document.getElementById(id); return !!el && el.style.display !== "none"; }
-    function updateLandscape() {
-      const ae = document.activeElement;
-      // 文字入力中はキーボードで画面が横長に判定されることがあるので、切り替えない
-      if (ae && ae.tagName === "INPUT" && !document.body.classList.contains("ls")) return;
-      const on = lsQuery.matches, was = document.body.classList.contains("ls");
-      if (on !== was) {
-        document.body.classList.toggle("ls", on);
-        if (on && ae && ae.blur) ae.blur();
-        // プレイ中に向きを変えたら、一時停止する（STARTで再開）
-        if (isPlaying && !isPaused && !gameOver && !isReviving && !humanChecking) togglePause();
-        resizeGame();
-      }
-      document.body.classList.toggle("ls-rotate", on && (humanChecking || isShown("setupOverlay") || isShown("rewardOverlay")));
+    function lsToggleBig() { lsBig = !lsBig; updateLandscape(); drawPauseScreen(); }
+    function lsPauseButtonHit(e) {   // 押した位置を、ゲーム画面の座標(240x160)に直す
+      const pt = (e.touches && e.touches[0]) || e, r = canvas.getBoundingClientRect();
+      const turned = document.body.classList.contains("ls-rot");
+      const x = turned ? (pt.clientY - r.top) / r.height * 240 : (pt.clientX - r.left) / r.width * 240;
+      const y = turned ? (r.right - pt.clientX) / r.width * 160 : (pt.clientY - r.top) / r.height * 160;
+      return x >= 52 && x <= 188 && y >= 120 && y <= 156;
     }
+    function updateLandscape() {
+      const b = document.body, w = window.innerWidth, h = window.innerHeight, land = w > h;
+      const ae = document.activeElement, typing = !!ae && ae.tagName === "INPUT";   // キーボードで横長に見えるのを除く
+      const menu = humanChecking || isShown("setupOverlay") || isShown("rewardOverlay");
+      if (lsBig && menu) { lsBig = false; lsTurnedUntil = Date.now() + 2000; }   // タイトルなどは縦画面に戻す
+      // プレイ中にスマホの向きが変わったら、一時停止する
+      if (lsLand !== null && land !== lsLand && isPlaying && !isPaused && !gameOver && !isReviving && !humanChecking) togglePause();
+      lsLand = land;
+      b.style.setProperty("--W", Math.max(w, h) + "px");
+      b.style.setProperty("--H", Math.min(w, h) + "px");
+      b.classList.toggle("ls", lsBig);
+      b.classList.toggle("ls-rot", lsBig && !land);
+      const turned = !lsBig && !land && menu && Date.now() < lsTurnedUntil;   // 回転表示をやめた直後の案内
+      const tilted = !lsBig && land && menu && !typing && lsTouch() && h < 600;
+      b.classList.toggle("ls-turned", turned);
+      b.classList.toggle("ls-rotate", turned || tilted);
+    }
+    // ---- ドット絵（ゲーム画面と同じ粗さで描く）----
+    const LS_FONT = { A:"01110,10001,10001,11111,10001,10001,10001", B:"11110,10001,11110,10001,10001,10001,11110", C:"01111,10000,10000,10000,10000,10000,01111",
+      E:"11111,10000,11110,10000,10000,10000,11111", G:"01111,10000,10000,10111,10001,10001,01110", H:"10001,10001,11111,10001,10001,10001,10001",
+      I:"11111,00100,00100,00100,00100,00100,11111", L:"10000,10000,10000,10000,10000,10000,11111", N:"10001,11001,10101,10011,10001,10001,10001",
+      O:"01110,10001,10001,10001,10001,10001,01110", P:"11110,10001,10001,11110,10000,10000,10000", R:"11110,10001,10001,11110,10100,10010,10001",
+      S:"01111,10000,10000,01110,00001,00001,11110", T:"11111,00100,00100,00100,00100,00100,00100", U:"10001,10001,10001,10001,10001,10001,01110",
+      Y:"10001,10001,01010,00100,00100,00100,00100" };
+    function lsText(c, text, cx, top, s) {
+      let x = Math.round(cx - (text.length * 6 - 1) * s / 2);
+      for (const ch of text) {
+        if (LS_FONT[ch]) LS_FONT[ch].split(",").forEach(function(row, j) { for (let i = 0; i < 5; i++) if (row[i] === "1") c.fillRect(x + i * s, top + j * s, s, s); });
+        x += 6 * s;
+      }
+    }
+    function lsArt(id, w, h, inside, label, scale) {   // ボタンの絵
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      const c = cv.getContext("2d");
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (!inside(x, y)) continue;
+        const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+        c.fillStyle = edge ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.2)"; c.fillRect(x, y, 1, 1);
+      }
+      c.fillStyle = "rgba(255,255,255,0.85)";
+      if (label) lsText(c, label, w / 2, Math.floor((h - 7 * scale) / 2), scale);
+      document.getElementById(id).textContent = "";
+      document.getElementById(id).appendChild(cv);
+    }
+    function lsCircle(x, y) { return x >= 0 && y >= 0 && x < 37 && y < 37 && Math.pow(x - 18, 2) + Math.pow(y - 18, 2) <= 342; }
+    function lsPill(x, y) { return x >= 0 && y >= 0 && x < 48 && y < 18 && Math.min(x, 47 - x) + Math.min(y, 17 - y) >= 3; }
+    function lsCross(x, y) { return x >= 0 && y >= 0 && x < 45 && y < 45 && ((x >= 15 && x < 30) || (y >= 15 && y < 30)); }
+    lsArt("lsDpad", 45, 45, lsCross, "", 1);
+    lsArt("lsA", 37, 37, lsCircle, "A", 3);
+    lsArt("lsB", 37, 37, lsCircle, "B", 3);
+    lsArt("lsSelect", 48, 18, lsPill, "SELECT", 1);
+    lsArt("lsStart", 48, 18, lsPill, "START", 1);
+    function lsDrawRotate(frame) {   // 回転の案内（2コマのアニメ）
+      const c = document.getElementById("lsRotateArt").getContext("2d");
+      c.clearRect(0, 0, 120, 80);
+      const pw = frame ? 24 : 40, ph = frame ? 40 : 24, px = 60 - pw / 2, py = 24 - ph / 2 + 2;
+      c.fillStyle = "#34d399"; c.fillRect(px + 2, py, pw - 4, ph); c.fillRect(px, py + 2, pw, ph - 4);
+      c.fillStyle = "#8b956d"; if (frame) c.fillRect(px + 4, py + 6, pw - 8, ph - 14); else c.fillRect(px + 6, py + 4, pw - 14, ph - 8);
+      c.fillStyle = "#0f172a"; if (frame) c.fillRect(58, py + ph - 6, 4, 3); else c.fillRect(px + pw - 6, py + 10, 3, 4);
+      c.fillStyle = "#ffd700";   // 矢印
+      c.fillRect(82, 6, 8, 3); c.fillRect(90, 9, 3, 3); c.fillRect(93, 12, 3, 10);
+      c.fillRect(89, 22, 11, 2); c.fillRect(91, 24, 7, 2); c.fillRect(93, 26, 3, 2);
+      c.fillStyle = "#ffffff"; lsText(c, "TURN YOUR PHONE", 60, 52, 1); lsText(c, "UPRIGHT", 60, 64, 1);
+    }
+    let lsFrame = 0; lsDrawRotate(0);
+    setInterval(function() { lsFrame ^= 1; lsDrawRotate(lsFrame); }, 700);
     function lsPress(id, fn) {
       const el = document.getElementById(id);
       el.addEventListener("touchstart", function(e) { e.preventDefault(); e.stopPropagation(); fn(); updateLandscape(); }, { passive: false });
@@ -2642,7 +2698,7 @@
     document.querySelector(".gameboy-body").addEventListener("touchstart", function(e) {
       if (!document.body.classList.contains("ls") || e.target === canvas) return;
       e.preventDefault();
-      handleCanvasInteraction(e);
+      if (!isPaused) handleCanvasInteraction(e);
     }, { passive: false });
     window.addEventListener("resize", updateLandscape);
     setInterval(updateLandscape, 200);
