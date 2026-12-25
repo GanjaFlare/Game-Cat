@@ -193,17 +193,23 @@
       text-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
     }
     /* 📱 スマホ横向き：ゲーム画面を拡大（指で操作する端末だけ。PCは変わらない） */
-    .ls-hint, #lsSelect, #lsStart, #lsRotate { display: none; }
+    .ls-hint, .ls-btn, #lsRotate { display: none; }
     @media (pointer: coarse) { .ls-hint { display: block; flex-shrink: 0; margin: 0 0 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 700; color: #94a3b8; } }
     body.ls .game-wrapper { width: 100%; height: 100%; top: 0; left: 0; transform: none !important; }
     body.ls .gameboy-body { display: flex; justify-content: center; align-items: center; background: #0f172a; box-shadow: none; border-radius: 0; touch-action: none; }
     body.ls .gameboy-body > :not(.gb-screen-border) { display: none !important; }
     body.ls .gb-screen-border { width: auto; height: auto; margin: 0; padding: 0; background: none; border: 0; }
     body.ls #gameCanvas { width: min(calc(100vw - 144px), 150vh); width: min(calc(100vw - 144px), 150dvh); height: auto; border: 0; }
-    body.ls #lsSelect, body.ls #lsStart { display: flex; position: fixed; bottom: 18%; width: 64px; height: 64px; padding: 0; flex-direction: column; justify-content: center; align-items: center; gap: 8px; background: transparent; border: 0; color: #94a3b8; font: bold 11px 'Courier New', monospace; touch-action: none; z-index: 400; }
-    body.ls #lsSelect { left: max(4px, env(safe-area-inset-left)); }
-    body.ls #lsStart { right: max(4px, env(safe-area-inset-right)); }
-    #lsSelect::before, #lsStart::before { content: ''; width: 45px; height: 12px; border-radius: 6px; background: #7b7b77; box-shadow: 0 3px 0 #444; }
+    /* 透けるボタン：十字キーとA・Bは左右の余白、START・SELECTは下の地面の上（岩の通り道には重ねない） */
+    body.ls .ls-btn { display: flex; position: fixed; justify-content: center; align-items: center; padding: 0; border: 0; background: rgba(255,255,255,0.22); color: rgba(255,255,255,0.6); font-family: -apple-system, Helvetica, Arial, sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; z-index: 400; }
+    body.ls .ls-btn:active { background: rgba(255,255,255,0.4); }
+    body.ls #lsDpad { left: max(1vh, env(safe-area-inset-left)); bottom: 9vh; width: 28vh; height: 28vh; clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%); }
+    body.ls #lsA, body.ls #lsB { width: 23vh; height: 23vh; border-radius: 50%; font-size: 12vh; }
+    body.ls #lsA { right: max(1vh, env(safe-area-inset-right)); bottom: 27vh; }
+    body.ls #lsB { right: max(5vh, env(safe-area-inset-right)); bottom: 3vh; }
+    body.ls #lsStart, body.ls #lsSelect { bottom: 2vh; width: 30vh; height: 11vh; border-radius: 2.5vh; font-size: 7vh; }
+    body.ls #lsStart { right: calc(50% + 2vh); }
+    body.ls #lsSelect { left: calc(50% + 2vh); }
     body.ls.ls-rotate #lsRotate { display: flex; position: fixed; inset: 0; z-index: 500; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: #0f172a; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; text-align: center; }
     #lsRotate svg { width: 120px; height: 120px; }
     #lsRotate .ls-phone { transform-origin: 60px 60px; animation: lsTurn 2.4s ease-in-out infinite; }
@@ -321,8 +327,11 @@
     </div>
   </div>
 
-  <button id="lsSelect" type="button">SELECT</button>
-  <button id="lsStart" type="button">START</button>
+  <div id="lsDpad" class="ls-btn"></div>
+  <button id="lsB" class="ls-btn" type="button">B</button>
+  <button id="lsA" class="ls-btn" type="button">A</button>
+  <button id="lsStart" class="ls-btn" type="button">START</button>
+  <button id="lsSelect" class="ls-btn" type="button">SELECT</button>
   <div id="lsRotate">
     <svg viewBox="0 0 120 120" aria-hidden="true">
       <g class="ls-phone">
@@ -333,8 +342,7 @@
       <path d="M88 20 Q108 30 108 54" fill="none" stroke="#ffd700" stroke-width="5" stroke-linecap="round"/>
       <path d="M99 49 L108 63 L117 49 Z" fill="#ffd700"/>
     </svg>
-    <div style="font-size:20px;">縦向きにしてね</div>
-    <div style="font-size:12px;color:#94a3b8;">Please turn your phone upright</div>
+    <div style="font-size:18px;">Please turn your phone upright</div>
   </div>
 
   <script>
@@ -2620,19 +2628,18 @@
         resizeGame();
       }
       document.body.classList.toggle("ls-rotate", on && (humanChecking || isShown("setupOverlay") || isShown("rewardOverlay")));
-      // タイトルに戻る確認中は、左右のボタンが B(NO)／A(YES) になる
-      const l = document.getElementById("lsSelect"), r = document.getElementById("lsStart");
-      const lt = confirmTitle ? "B: NO" : "SELECT", rt = confirmTitle ? "A: YES" : "START";
-      if (l.textContent !== lt) l.textContent = lt;
-      if (r.textContent !== rt) r.textContent = rt;
     }
     function lsPress(id, fn) {
       const el = document.getElementById(id);
       el.addEventListener("touchstart", function(e) { e.preventDefault(); e.stopPropagation(); fn(); updateLandscape(); }, { passive: false });
       el.addEventListener("mousedown", function(e) { e.preventDefault(); fn(); updateLandscape(); });
     }
-    lsPress("lsSelect", function() { if (confirmTitle) answerTitleConfirm(false); else showLeaderboardScreen(); });
-    lsPress("lsStart", function() { if (confirmTitle) answerTitleConfirm(true); else togglePause(); });
+    lsPress("lsSelect", showLeaderboardScreen);
+    lsPress("lsStart", togglePause);
+    // A・B：確認中は A=YES / B=NO、それ以外はジャンプ
+    lsPress("lsA", function() { if (confirmTitle) answerTitleConfirm(true); else triggerJump(); });
+    lsPress("lsB", function() { if (confirmTitle) answerTitleConfirm(false); else triggerJump(); });
+    lsPress("lsDpad", function() { if (!confirmTitle) handleDpadClick({}); });
     // ゲーム画面の外側（左右の余白）をタップしてもジャンプ
     document.querySelector(".gameboy-body").addEventListener("touchstart", function(e) {
       if (!document.body.classList.contains("ls") || e.target === canvas) return;
